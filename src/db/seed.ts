@@ -8,6 +8,7 @@
 import { sql } from "drizzle-orm";
 import { connect } from "./connect";
 import * as s from "./schema";
+import { seedGuild } from "./seed-guild";
 import { PARAMETERS, DETAIL_PARAMETER_KEYS, type FeeBand, type Stage } from "@/lib/constants";
 
 // Deterministic PRNG so every developer gets the same dataset.
@@ -192,7 +193,8 @@ function topicComment(key: string, score: number): string | null {
 async function main() {
   const { db, close } = await connect({ migrate: true });
   console.log("→ Resetting tables");
-  await db.execute(sql`TRUNCATE audit_log, rate_limit_events, data_requests, saved_institutions,
+  await db.execute(sql`TRUNCATE guild_reports, guild_bookmarks, guild_reactions, guild_comments, guild_posts,
+    guild_club_members, guild_clubs, guild_profiles, audit_log, rate_limit_events, data_requests, saved_institutions,
     institution_replies, reports, review_ratings, reviews, review_parameters, institutions,
     consents, sessions, otp_challenges, users RESTART IDENTITY CASCADE`);
 
@@ -379,6 +381,8 @@ async function main() {
   }
 
   console.log(`✓ Seeded ${inst.length} institutions, ${reviewCount + 1} reviews (${pendingIds.length + 1} awaiting moderation)`);
+  const g = await seedGuild(db, inst, demoParent.id);
+  console.log(`✓ Shiksha Guild: ${g.profiles} profiles, ${g.posts} posts, ${g.comments} comments, ${g.reactions} reactions`);
   console.log("  Admin login: 99999 00000 · Moderator: 99999 00001 · Demo parent: 98765 00000");
   await close();
 }

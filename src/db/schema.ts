@@ -16,6 +16,12 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 import { FEE_BAND_KEYS, INSTITUTION_TYPES, REPORT_REASON_KEYS, STAGE_KEYS } from "@/lib/constants";
+import {
+  GUILD_CLUB_CATEGORY_KEYS,
+  GUILD_PERSONA_KEYS,
+  GUILD_POST_TYPE_KEYS,
+  GUILD_REACTION_KEYS,
+} from "@/lib/guild/constants";
 
 const tsvector = customType<{ data: string }>({
   dataType() {
@@ -300,6 +306,164 @@ export const rateLimitEvents = pgTable(
   },
   (t) => [index("rate_limit_bucket_idx").on(t.bucket, t.createdAt)],
 );
+
+// ── Shiksha Guild (REQ-001, #6) ──────────────────────────────────────────────
+// Open community network. Additive: nothing above references these tables.
+export const guildPostType = pgEnum("guild_post_type", GUILD_POST_TYPE_KEYS);
+export const guildPersona = pgEnum("guild_persona", GUILD_PERSONA_KEYS);
+export const guildReactionType = pgEnum("guild_reaction_type", GUILD_REACTION_KEYS);
+export const guildClubCategory = pgEnum("guild_club_category", GUILD_CLUB_CATEGORY_KEYS);
+/** published: public · flagged: held by auto-screen for a moderator · hidden: removed by a moderator. */
+export const guildStatus = pgEnum("guild_status", ["published", "flagged", "hidden"]);
+
+/**
+ * A Guild identity. Either a signed-in user (user_id) or an anonymous guest
+ * (guest_key_hash = sha256 of an httpOnly cookie token, like sessions).
+ * Deleting the Shala account deletes the profile and everything it posted.
+ */
+export const guildProfiles = pgTable("guild_profiles", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  userId: uuid("user_id")
+    .unique()
+    .references(() => users.id, { onDelete: "cascade" }),
+  guestKeyHash: text("guest_key_hash").unique(),
+  displayName: text("display_name").notNull(),
+  personaTag: guildPersona("persona_tag"),
+  headline: text("headline"),
+  city: text("city"),
+  institutionId: uuid("institution_id").references(() => institutions.id, { onDelete: "set null" }),
+  /** "Future LinkedIn Bridge": college and career readiness notes. Public. */
+  bridgeNotes: text("bridge_notes"),
+  createdAt: ts("created_at").notNull().defaultNow(),
+  updatedAt: ts("updated_at").notNull().defaultNow(),
+});
+
+export const guildClubs = pgTable("guild_clubs", {
+  slug: text("slug").primaryKey(),
+  name: text("name").notNull(),
+  description: text("description").notNull(),
+  category: guildClubCategory("category").notNull(),
+  icon: text("icon").notNull().default("✨"),
+  createdAt: ts("created_at").notNull().defaultNow(),
+});
+
+export const guildClubMembers = pgTable(
+  "guild_club_members",
+  {
+    clubSlug: text("club_slug")
+      .notNull()
+      .references(() => guildClubs.slug, { onDelete: "cascade" }),
+    profileId: uuid("profile_id")
+      .notNull()
+      .references(() => guildProfiles.id, { onDelete: "cascade" }),
+    joinedAt: ts("joined_at").notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.clubSlug, t.profileId] }), index("guild_members_profile_idx").on(t.profileId)],
+);
+
+export const guildPosts = pgTable(
+  "guild_posts",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    authorId: uuid("author_id")
+      .notNull()
+      .references(() => guildProfiles.id, { onDelete: "cascade" }),
+    /** Snapshot of the name at posting time, so renames don't rewrite history. */
+    authorDisplayName: text("author_display_name").notNull(),
+    roleTag: guildPersona("role_tag"),
+    postType: guildPostType("post_type").notNull(),
+    title: text("title").notNull(),
+    body: text("body").notNull(),
+    institutionId: uuid("institution_id").references(() => institutions.id, { onDelete: "set null" }),
+    clubSlug: text("club_slug").references(() => guildClubs.slug, { onDelete: "set null" }),
+    city: text("city"),
+    tags: text("tags").array().notNull().default(sql`'{}'::text[]`),
+    linkUrl: text("link_url"),
+    /** Type-specific fields (job role, tuition subjects, event date…). Validated by guildPostSchema. */
+    metadata: jsonb("metadata").$type<Record<string, unknown>>().notNull().default({}),
+    status: guildStatus("status").notNull().default("published"),
+    reportCount: integer("report_count").notNull().default(0),
+    autoFlags: jsonb("auto_flags").$type<{ pii: string[]; profanity: string[]; risk: string[] }>(),
+    createdAt: ts("created_at").notNull().defaultNow(),
+    updatedAt: ts("updated_at").notNull().defaultNow(),
+  },
+  (t) => [
+    index("guild_posts_feed_idx").on(t.status, t.createdAt),
+    index("guild_posts_type_idx").on(t.postType, t.createdAt),
+    index("guild_posts_institution_idx").on(t.institutionId),
+    index("guild_posts_club_idx").on(t.clubSlug),
+    index("guild_posts_author_idx").on(t.authorId),
+  ],
+);
+
+export const guildComments = pgTable(
+  "guild_comments",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    postId: uuid("post_id")
+      .notNull()
+      .references(() => guildPosts.id, { onDelete: "cascade" }),
+    /** One level of replies: a reply's parent is always a top-level comment. */
+    parentId: uuid("parent_id"),
+    authorId: uuid("author_id")
+      .notNull()
+      .references(() => guildProfiles.id, { onDelete: "cascade" }),
+    authorDisplayName: text("author_display_name").notNull(),
+    body: text("body").notNull(),
+    status: guildStatus("status").notNull().default("published"),
+    reportCount: integer("report_count").notNull().default(0),
+    createdAt: ts("created_at").notNull().defaultNow(),
+  },
+  (t) => [index("guild_comments_post_idx").on(t.postId, t.createdAt)],
+);
+
+/** One reaction per identity per post; changing it replaces the type. */
+export const guildReactions = pgTable(
+  "guild_reactions",
+  {
+    postId: uuid("post_id")
+      .notNull()
+      .references(() => guildPosts.id, { onDelete: "cascade" }),
+    profileId: uuid("profile_id")
+      .notNull()
+      .references(() => guildProfiles.id, { onDelete: "cascade" }),
+    type: guildReactionType("type").notNull(),
+    createdAt: ts("created_at").notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.postId, t.profileId] })],
+);
+
+export const guildBookmarks = pgTable(
+  "guild_bookmarks",
+  {
+    postId: uuid("post_id")
+      .notNull()
+      .references(() => guildPosts.id, { onDelete: "cascade" }),
+    profileId: uuid("profile_id")
+      .notNull()
+      .references(() => guildProfiles.id, { onDelete: "cascade" }),
+    createdAt: ts("created_at").notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.postId, t.profileId] }), index("guild_bookmarks_profile_idx").on(t.profileId)],
+);
+
+export const guildReports = pgTable(
+  "guild_reports",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    postId: uuid("post_id").references(() => guildPosts.id, { onDelete: "cascade" }),
+    commentId: uuid("comment_id").references(() => guildComments.id, { onDelete: "cascade" }),
+    reporterProfileId: uuid("reporter_profile_id").references(() => guildProfiles.id, { onDelete: "set null" }),
+    reason: reportReason("reason").notNull(),
+    details: text("details"),
+    status: reportStatus("status").notNull().default("open"),
+    createdAt: ts("created_at").notNull().defaultNow(),
+  },
+  (t) => [index("guild_reports_status_idx").on(t.status, t.createdAt)],
+);
+
+export type GuildProfile = typeof guildProfiles.$inferSelect;
+export type GuildPost = typeof guildPosts.$inferSelect;
 
 export type Institution = typeof institutions.$inferSelect;
 export type Review = typeof reviews.$inferSelect;
