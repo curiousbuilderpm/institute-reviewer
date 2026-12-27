@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { getCurrentUser } from "@/lib/auth/session";
 import { BOARDS, CHILD_AGES, CITIES, FEE_BANDS, INSTITUTION_TYPE_LABEL, INSTITUTION_TYPES, cityName, formatAge, parameter } from "@/lib/constants";
-import { getSavedIds, searchInstitutions } from "@/lib/queries";
+import { getSavedIds, getTopicSnippets, searchInstitutions } from "@/lib/queries";
 import type { DirectoryQuery } from "@/lib/validation";
 import { AutoSubmitSelect } from "./AutoSubmitSelect";
 import { CompareTray } from "./CompareTray";
@@ -32,6 +32,9 @@ export async function DirectoryView({ q, basePath = "/schools", heading }: { q: 
   const user = await getCurrentUser();
   const [res, saved] = await Promise.all([searchInstitutions(q), getSavedIds(user?.id)]);
   const selected = q.params.length ? q.params : ["overall"];
+  // FB-004: when a category is selected, cards quote what parents said about the first one.
+  const topicKey = q.params.find((p) => p !== "overall");
+  const snippets = topicKey ? await getTopicSnippets(res.results.map((i) => i.id), [topicKey], 2) : null;
   const activeFilters = [q.q && `“${q.q}”`, q.city && cityName(q.city), q.type && INSTITUTION_TYPE_LABEL[q.type], q.board, q.fee && FEE_BANDS.find((f) => f.key === q.fee)?.label, q.age !== undefined && `Admits age ${formatAge(q.age)}`, q.verified && "Verified only"].filter(Boolean);
 
   return (
@@ -133,7 +136,13 @@ export async function DirectoryView({ q, basePath = "/schools", heading }: { q: 
         ) : (
           <div className="grid gap-4 md:grid-cols-2">
             {res.results.map((i) => (
-              <InstitutionCard key={i.id} inst={i} selectedParams={selected} saved={saved.has(i.id)} />
+              <InstitutionCard
+                key={i.id}
+                inst={i}
+                selectedParams={selected}
+                saved={saved.has(i.id)}
+                topic={topicKey ? { key: topicKey, snippets: snippets?.get(i.id)?.get(topicKey) ?? [] } : undefined}
+              />
             ))}
           </div>
         )}

@@ -1,18 +1,22 @@
 import Link from "next/link";
 import { ageRangeLabel, cityName } from "@/lib/constants";
-import type { ListedInstitution } from "@/lib/queries";
+import type { CardSnippet, ListedInstitution } from "@/lib/queries";
 import { CompareToggle } from "./CompareToggle";
 import { SaveButton } from "./SaveButton";
+import { TopicSnippetsBox } from "./TopicSnippets";
 import { MetaLine, ParamBar, ScorePill, Stars, TypeBadge, VerificationBadge, fee, feeNote } from "./ui";
 
 export function InstitutionCard({
   inst,
   selectedParams,
   saved,
+  topic,
 }: {
   inst: ListedInstitution;
   selectedParams: string[];
   saved?: boolean;
+  /** FB-004: snippets about the first selected category. */
+  topic?: { key: string; snippets: CardSnippet[] };
 }) {
   const overall = inst.agg.params.overall;
   const showParams = selectedParams.filter((p) => p !== "overall").slice(0, 4);
@@ -62,6 +66,8 @@ export function InstitutionCard({
           ))}
         </div>
       )}
+
+      {topic && <TopicSnippetsBox topicKey={topic.key} snippets={topic.snippets} slug={inst.slug} />}
 
       <div className="mt-auto flex items-center justify-between gap-2 border-t border-line pt-3 text-sm">
         <span className="text-muted">{fee(inst.feeBand)}</span>

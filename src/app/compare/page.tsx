@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Suspense } from "react";
+import { Fragment, Suspense } from "react";
 import { CompareFromTray } from "@/components/CompareFromTray";
 import { ComparePicker } from "@/components/ComparePicker";
 import { ParamChipBar } from "@/components/ParamChipBar";
+import { SnippetLine } from "@/components/TopicSnippets";
 import { EmptyState, ScaleAnchors, ScoreLegend, Stars, fee } from "@/components/ui";
 import { DETAIL_PARAMETERS, INSTITUTION_TYPE_LABEL, MAX_COMPARE, MIN_RESPONSES_TO_SHOW, cityName, type InstitutionType } from "@/lib/constants";
-import { getInstitutionsBySlugs, institutionOptions } from "@/lib/queries";
+import { getInstitutionsBySlugs, getTopicSnippets, institutionOptions } from "@/lib/queries";
 import { weightedScore } from "@/lib/scoring";
 import { firstParam } from "@/lib/validation";
 
@@ -18,6 +19,8 @@ export default async function ComparePage({ searchParams }: PageProps<"/compare"
   const slugs = (firstParam(sp.s) ?? "").split(",").filter(Boolean).slice(0, MAX_COMPARE);
   const selected = (firstParam(sp.params) ?? "").split(",").filter((k) => DETAIL_PARAMETERS.some((p) => p.key === k));
   const [items, options] = await Promise.all([getInstitutionsBySlugs(slugs), institutionOptions()]);
+  // FB-004: one quote per institution for each selected category.
+  const snippets = await getTopicSnippets(items.map((i) => i.id), selected, 1);
   const ordered = [...DETAIL_PARAMETERS].sort((a, b) => Number(selected.includes(b.key)) - Number(selected.includes(a.key)));
 
   const best = (vals: (number | null)[]) => {
@@ -98,14 +101,32 @@ export default async function ComparePage({ searchParams }: PageProps<"/compare"
                 const vals = items.map((i) => paramVal(i, p.key));
                 const b = best(vals);
                 return (
-                  <Row key={p.key} label={p.short} sub={<ScaleAnchors paramKey={p.key} className="mt-0.5" />} highlight={selected.includes(p.key)}>
-                    {items.map((i, idx) => (
-                      <Cell key={i.id} best={b !== null && vals[idx] === b}>
-                        {vals[idx] !== null ? vals[idx]!.toFixed(1) : <span className="text-xs text-muted">{i.agg.params[p.key]?.count ?? 0}/{MIN_RESPONSES_TO_SHOW} ratings</span>}
-                        {p.key === "fees" && <span className="block text-xs font-normal text-muted">fee {fee(i.feeBand)}</span>}
-                      </Cell>
-                    ))}
-                  </Row>
+                  <Fragment key={p.key}>
+                    <Row label={p.short} sub={<ScaleAnchors paramKey={p.key} className="mt-0.5" />} highlight={selected.includes(p.key)}>
+                      {items.map((i, idx) => (
+                        <Cell key={i.id} best={b !== null && vals[idx] === b}>
+                          {vals[idx] !== null ? vals[idx]!.toFixed(1) : <span className="text-xs text-muted">{i.agg.params[p.key]?.count ?? 0}/{MIN_RESPONSES_TO_SHOW} ratings</span>}
+                          {p.key === "fees" && <span className="block text-xs font-normal text-muted">fee {fee(i.feeBand)}</span>}
+                        </Cell>
+                      ))}
+                    </Row>
+                    {selected.includes(p.key) && (
+                      <Row label="What parents say" highlight>
+                        {items.map((i) => {
+                          const q = snippets.get(i.id)?.get(p.key)?.[0];
+                          return (
+                            <td key={i.id} className="p-3 align-top text-sm">
+                              {q ? (
+                                <ul><SnippetLine s={q} topicShort={p.short} href={`/schools/${i.slug}?about=${p.key}#r-${q.reviewId}`} /></ul>
+                              ) : (
+                                <span className="text-xs text-muted">No comments on {p.short.toLowerCase()} yet</span>
+                              )}
+                            </td>
+                          );
+                        })}
+                      </Row>
+                    )}
+                  </Fragment>
                 );
               })}
             </tbody>

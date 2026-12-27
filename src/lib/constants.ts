@@ -95,6 +95,11 @@ export function ageRangeLabel(min: number | null | undefined, max: number | null
  * Every score is parent SATISFACTION on a 1–5 scale: higher is always better
  * (FB-003). `short` labels are worded so they cannot be read as an amount
  * ("Fee fairness", not "Fees"), and `low` / `high` say what 1★ and 5★ mean.
+ *
+ * `keywords` drive the category filter on written feedback (FB-004, see
+ * lib/snippets.ts). Matching is per sentence, case-insensitive, whole word
+ * with an optional plural "s"/"es". Keep them specific: "app" would be too
+ * broad as a prefix, so prefixes are never matched.
  */
 export const PARAMETERS = [
   {
@@ -104,6 +109,7 @@ export const PARAMETERS = [
     description: "Your overall experience and whether you'd recommend it.",
     low: "Would not choose it again",
     high: "Would happily choose it again",
+    keywords: [],
     appliesTo: ["nursery", "school"],
   },
   {
@@ -113,6 +119,7 @@ export const PARAMETERS = [
     description: "Teaching quality, curriculum delivery, homework load, learning outcomes.",
     low: "Weak teaching, little real learning",
     high: "Engaging teaching, child clearly learning",
+    keywords: ["teacher", "teaching", "taught", "academic", "academics", "curriculum", "learning", "learn", "homework", "exam", "phonics", "concept", "reading", "maths", "math", "science", "rote", "worksheet", "syllabus"],
     appliesTo: ["nursery", "school"],
   },
   {
@@ -122,6 +129,7 @@ export const PARAMETERS = [
     description: "Clear criteria, fair waitlist, no donation/capitation pressure.",
     low: "Opaque criteria, donation pressure",
     high: "Clear criteria, fair waitlist, no donations",
+    keywords: ["admission", "waitlist", "wait-list", "waiting list", "interview", "donation", "capitation", "seat", "building fund", "criteria", "entrance", "lottery"],
     appliesTo: ["nursery", "school"],
   },
   {
@@ -131,6 +139,7 @@ export const PARAMETERS = [
     description: "Class sizes, assistant teachers, how often teachers change mid-year.",
     low: "Large classes, teachers keep changing",
     high: "Small classes, same teachers all year",
+    keywords: ["staff", "turnover", "ratio", "class size", "classes", "stretched", "assistant", "teacher changes", "teachers changed", "teacher changed", "changed twice", "left mid", "mid-year"],
     appliesTo: ["nursery", "school"],
   },
   {
@@ -140,6 +149,7 @@ export const PARAMETERS = [
     description: "Support for special educational needs, shadow teachers, counsellors.",
     low: "Little or no support for special needs",
     high: "Trained staff and real accommodations",
+    keywords: ["special needs", "special educational", "sen", "inclusive", "inclusion", "counsellor", "counselor", "shadow teacher", "therapy", "therapist", "speech", "autism", "adhd", "dyslexia", "accommodation"],
     appliesTo: ["nursery", "school"],
   },
   {
@@ -149,6 +159,7 @@ export const PARAMETERS = [
     description: "Bus availability, GPS tracking, attendants, pickup/drop protocols.",
     low: "Unreliable, no tracking or attendant",
     high: "GPS-tracked, attendant on board, on time",
+    keywords: ["bus", "van", "transport", "pickup", "pick-up", "drop", "gps", "route", "driver", "attendant", "commute", "traffic", "tracking", "tracked"],
     appliesTo: ["nursery", "school"],
   },
   {
@@ -158,6 +169,7 @@ export const PARAMETERS = [
     description: "Predictable annual hikes, itemised fees, no surprise charges. Rates fairness, not price.",
     low: "Frequent hikes, hidden charges",
     high: "Predictable, itemised, good value",
+    keywords: ["fee", "hike", "charge", "charged", "expensive", "costly", "cost", "price", "pricing", "payment", "afford", "affordable", "value for money", "good value", "₹", "rupees", "lakh"],
     appliesTo: ["nursery", "school"],
   },
   {
@@ -167,6 +179,7 @@ export const PARAMETERS = [
     description: "Cleanliness, washrooms, CCTV, visitor access control, medical room.",
     low: "Unclean, weak access control",
     high: "Clean, CCTV, strict visitor control",
+    keywords: ["clean", "cleaned", "cleanliness", "hygiene", "hygienic", "washroom", "toilet", "cctv", "safe", "safety", "security", "guard", "gate", "visitor", "nurse", "medical", "first aid", "sanitised", "sanitized"],
     appliesTo: ["nursery", "school"],
   },
   {
@@ -176,6 +189,7 @@ export const PARAMETERS = [
     description: "Inspection/accreditation status, PTM quality, response to parent concerns.",
     low: "Concerns ignored, PTMs a formality",
     high: "Quick replies, useful PTMs",
+    keywords: ["communication", "communicate", "respond", "response", "responsive", "reply", "replies", "email", "ptm", "app", "update", "escalation", "office", "administration", "admin", "management", "feedback", "coordinator", "accreditation", "inspection", "message"],
     appliesTo: ["nursery", "school"],
   },
 ] as const;

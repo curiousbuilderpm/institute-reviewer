@@ -6,9 +6,10 @@ import { ReviewCard } from "@/components/ReviewCard";
 import { SaveButton } from "@/components/SaveButton";
 import { Breadcrumbs, EmptyState, ParamBar, ScoreLegend, Stars, TypeBadge, VerificationBadge, feeNote } from "@/components/ui";
 import { getCurrentUser } from "@/lib/auth/session";
-import { DETAIL_PARAMETERS, MIN_RESPONSES_TO_SHOW, SITE, STAGES, cityName } from "@/lib/constants";
+import { DETAIL_PARAMETERS, MIN_RESPONSES_TO_SHOW, SITE, STAGES, cityName, parameter } from "@/lib/constants";
 import { getAggregates, getApprovedReviews, getInstitutionBySlug, getSavedIds } from "@/lib/queries";
 import { countThemes, isShowable } from "@/lib/scoring";
+import { topicView } from "@/lib/snippets";
 import { firstParam } from "@/lib/validation";
 
 export const dynamic = "force-dynamic";
@@ -34,6 +35,8 @@ export default async function InstitutionPage({ params, searchParams }: PageProp
   if (!inst) notFound();
   const stage = firstParam(sp.stage);
   const board = firstParam(sp.board);
+  const aboutRaw = firstParam(sp.about);
+  const about = DETAIL_PARAMETERS.some((p) => p.key === aboutRaw) ? aboutRaw : undefined;
   const user = await getCurrentUser();
   const [aggMap, feed, allApproved, saved] = await Promise.all([
     getAggregates([inst.id]),
@@ -48,6 +51,23 @@ export default async function InstitutionPage({ params, searchParams }: PageProp
   const shown = DETAIL_PARAMETERS.filter((p) => isShowable(agg.params[p.key]));
   const hidden = DETAIL_PARAMETERS.filter((p) => !isShowable(agg.params[p.key]));
   const stagesHere = STAGES.filter((s) => (s.for as readonly string[]).includes(inst.type));
+
+  // FB-004: "What parents say about…". Counts are over the reviews currently
+  // listed (after stage/board filters), so a chip's number matches what it shows.
+  const topicCounts = Object.fromEntries(
+    DETAIL_PARAMETERS.map((p) => [p.key, feed.filter((r) => topicView(r, p.key).snippets.length > 0).length]),
+  );
+  const withText = about ? feed.filter((r) => topicView(r, about).snippets.length > 0) : feed;
+  const scoreOnly = about
+    ? feed.filter((r) => topicView(r, about).snippets.length === 0 && r.ratings.some((x) => x.parameterKey === about))
+    : [];
+  const aboutShort = about ? (parameter(about)?.short ?? about) : "";
+  const href = (patch: Record<string, string | undefined>) => {
+    const q = new URLSearchParams(
+      Object.entries({ stage, board, about, ...patch }).filter(([, v]) => v) as [string, string][],
+    ).toString();
+    return `/schools/${inst.slug}${q ? `?${q}` : ""}#reviews-h`;
+  };
 
   const jsonLd = {
     "@context": "https://schema.org",
@@ -82,7 +102,7 @@ export default async function InstitutionPage({ params, searchParams }: PageProp
       </header>
       <AtAGlance inst={inst} />
 
-      <div className="mt-6 grid gap-6 lg:grid-cols-[340px_1fr]">
+      <div className="mt-6 grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[340px_minmax(0,1fr)]">
         <aside className="space-y-4 lg:sticky lg:top-20 lg:self-start">
           <section className="card p-5" aria-labelledby="ratings-h">
             <h2 id="ratings-h" className="sr-only">Ratings</h2>
@@ -132,10 +152,11 @@ export default async function InstitutionPage({ params, searchParams }: PageProp
           <Link href={`/compare?s=${inst.slug}`} className="btn-secondary w-full">Compare with others</Link>
         </aside>
 
-        <section aria-labelledby="reviews-h">
+        <section aria-labelledby="reviews-h" className="min-w-0">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 id="reviews-h" className="text-xl font-semibold">Parent reviews</h2>
             <form className="flex gap-2" action={`/schools/${inst.slug}`}>
+              {about && <input type="hidden" name="about" value={about} />}
               <select name="stage" defaultValue={stage ?? ""} className="input py-2 text-sm" aria-label="Filter by stage">
                 <option value="">All stages</option>
                 {stagesHere.map((s) => <option key={s.key} value={s.key}>{s.label}</option>)}
@@ -149,6 +170,31 @@ export default async function InstitutionPage({ params, searchParams }: PageProp
               <button className="btn-secondary py-2">Filter</button>
             </form>
           </div>
+          <div className="mt-4" aria-label="What parents say about">
+            <p className="mb-2 text-sm font-medium text-muted">What parents say about…</p>
+            <nav className="flex flex-wrap gap-2">
+              <Link href={href({ about: undefined })} scroll={false} className={!about ? "chip-on" : "chip-off"} aria-current={!about ? "true" : undefined}>
+                All
+              </Link>
+              {DETAIL_PARAMETERS.map((p) => (
+                <Link
+                  key={p.key}
+                  href={href({ about: p.key })}
+                  scroll={false}
+                  className={about === p.key ? "chip-on" : "chip-off"}
+                  aria-current={about === p.key ? "true" : undefined}
+                >
+                  {p.short} <span className="opacity-70">({topicCounts[p.key]})</span>
+                </Link>
+              ))}
+            </nav>
+            {about && (
+              <p className="mt-2 text-xs text-muted">
+                Showing only what parents said about {aboutShort}. Comments parents wrote for this topic come first; other
+                sentences are matched by keywords, so a few may be missed or off-topic.
+              </p>
+            )}
+          </div>
           <div className="mt-4 space-y-4">
             {feed.length === 0 ? (
               <EmptyState
@@ -157,8 +203,24 @@ export default async function InstitutionPage({ params, searchParams }: PageProp
               >
                 Reviews are anonymous to the public and checked by our moderators before they appear.
               </EmptyState>
+            ) : about && withText.length === 0 ? (
+              <EmptyState title={`No parent has commented on ${aboutShort.toLowerCase()} yet`} action={<Link href={href({ about: undefined })} className="btn-secondary">Show all reviews</Link>}>
+                {scoreOnly.length > 0
+                  ? `${scoreOnly.length} parent${scoreOnly.length > 1 ? "s" : ""} rated ${aboutShort} without writing about it; see below.`
+                  : "Write a review and tell other parents about it."}
+              </EmptyState>
             ) : (
-              feed.map((r) => <ReviewCard key={r.id} r={r} />)
+              withText.map((r) => <ReviewCard key={r.id} r={r} topic={about} />)
+            )}
+            {scoreOnly.length > 0 && (
+              <details className="card p-4 text-sm">
+                <summary className="cursor-pointer font-medium">
+                  {scoreOnly.length} more parent{scoreOnly.length > 1 ? "s" : ""} rated {aboutShort} without commenting on it
+                </summary>
+                <div className="mt-3 space-y-3">
+                  {scoreOnly.map((r) => <ReviewCard key={r.id} r={r} topic={about} />)}
+                </div>
+              </details>
             )}
           </div>
         </section>

@@ -4,6 +4,7 @@ import { getDb } from "@/db/client";
 import { institutionReplies, institutions, reviewRatings, reviews, savedInstitutions, type Institution } from "@/db/schema";
 import { BOARDS, FEE_BANDS, INSTITUTION_TYPES } from "./constants";
 import { round1, weightedScore, type ParamAgg } from "./scoring";
+import { pickSnippets, type Snippet } from "./snippets";
 import type { DirectoryQuery } from "./validation";
 
 export type Aggregates = {
@@ -228,4 +229,42 @@ export async function institutionOptions() {
     .select({ id: institutions.id, name: institutions.name, slug: institutions.slug, city: institutions.city, locality: institutions.locality, type: institutions.type, boards: institutions.boards })
     .from(institutions)
     .orderBy(institutions.name);
+}
+
+export type CardSnippet = Snippet & { reviewId: string };
+
+/**
+ * FB-004: per institution, up to `limit` snippets about each requested topic,
+ * from approved reviews only and from public fields only (never moderation
+ * notes or flags). Returns Map<institutionId, Map<parameterKey, snippets>>.
+ */
+export async function getTopicSnippets(institutionIds: string[], keys: string[], limit = 2) {
+  const out = new Map<string, Map<string, CardSnippet[]>>();
+  if (!institutionIds.length || !keys.length) return out;
+  const db = await getDb();
+  const rows = await db
+    .select({
+      id: reviews.id,
+      institutionId: reviews.institutionId,
+      summary: reviews.summary,
+      pros: reviews.pros,
+      cons: reviews.cons,
+      advice: reviews.advice,
+    })
+    .from(reviews)
+    .where(and(eq(reviews.status, "approved"), inArray(reviews.institutionId, institutionIds)))
+    .orderBy(desc(reviews.createdAt));
+  const ratings = rows.length
+    ? await db
+        .select({ reviewId: reviewRatings.reviewId, parameterKey: reviewRatings.parameterKey, score: reviewRatings.score, comment: reviewRatings.comment })
+        .from(reviewRatings)
+        .where(and(inArray(reviewRatings.reviewId, rows.map((r) => r.id)), inArray(reviewRatings.parameterKey, keys)))
+    : [];
+  const byReview = new Map<string, typeof ratings>();
+  for (const r of ratings) byReview.set(r.reviewId, [...(byReview.get(r.reviewId) ?? []), r]);
+  for (const id of institutionIds) {
+    const mine = rows.filter((r) => r.institutionId === id).map((r) => ({ ...r, ratings: byReview.get(r.id) ?? [] }));
+    out.set(id, new Map(keys.map((k) => [k, pickSnippets(mine, k, limit)])));
+  }
+  return out;
 }
