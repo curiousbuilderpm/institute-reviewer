@@ -18,7 +18,7 @@ test("institution page shows breakdown and anonymised reviews only", async ({ pa
 
 test("phone OTP sign-in then review wizard reaches submit", async ({ page }) => {
   await page.goto("/login?next=/reviews/new?institution=sahyadri-valley-public-school-bengaluru");
-  await page.getByLabel("Mobile number").fill(`9${Date.now().toString().slice(-9)}`);
+  await page.getByLabel("Mobile number", { exact: true }).fill(`9${Date.now().toString().slice(-9)}`);
   await page.getByRole("checkbox").check();
   await page.getByRole("button", { name: "Send verification code" }).click();
   const code = (await page.locator(".font-mono.tracking-widest").textContent())!.trim();
