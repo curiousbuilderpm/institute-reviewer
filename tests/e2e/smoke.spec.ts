@@ -43,7 +43,7 @@ test("SEC-001: staff numbers get no on-screen code on a live build", async ({ pa
   await page.getByLabel("Mobile number", { exact: true }).fill("9999900000");
   await page.getByRole("checkbox").check();
   await page.getByRole("button", { name: "Send verification code" }).click();
-  await expect(page.getByRole("alert")).toHaveText("This account can't sign in here.");
+  await expect(page.getByRole("alert").filter({ hasText: "This account can't sign in here." })).toBeVisible();
   await expect(page.locator(".font-mono.tracking-widest")).toHaveCount(0);
 });
 
