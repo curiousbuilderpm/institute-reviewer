@@ -24,6 +24,8 @@ npm run dev         # http://localhost:3000
 | `98765 00000` | Parent with a pending review and a saved shortlist |
 | any other Indian mobile | New parent |
 
+Admin and moderator numbers only sign in locally (or with a real SMS provider). On a live site that shows codes on screen, such as the hosted beta, they are refused ([#7](https://github.com/curiousbuilderpm/institute-reviewer/issues/7)). Hosted beta setup: ARCHITECTURE.md §11.
+
 All institutions, reviews and Guild posts in the seed are **fictional**; institutions are marked `is_demo`.
 
 ## Scripts

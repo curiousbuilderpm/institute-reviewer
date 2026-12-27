@@ -38,6 +38,15 @@ test("phone OTP sign-in then review wizard reaches submit", async ({ page }) => 
   await expect(page.getByText("In moderation")).toBeVisible();
 });
 
+test("SEC-001: staff numbers get no on-screen code on a live build", async ({ page }) => {
+  await page.goto("/login?next=/admin");
+  await page.getByLabel("Mobile number", { exact: true }).fill("9999900000");
+  await page.getByRole("checkbox").check();
+  await page.getByRole("button", { name: "Send verification code" }).click();
+  await expect(page.getByRole("alert")).toHaveText("This account can't sign in here.");
+  await expect(page.locator(".font-mono.tracking-widest")).toHaveCount(0);
+});
+
 test("private pages require sign-in", async ({ page }) => {
   await page.goto("/admin");
   await expect(page).toHaveURL(/\/login\?next=%2Fadmin/);

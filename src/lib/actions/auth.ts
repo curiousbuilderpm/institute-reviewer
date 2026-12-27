@@ -7,6 +7,7 @@ import { consents, otpChallenges, users } from "@/db/schema";
 import { audit } from "@/lib/audit";
 import { createSession, destroySession } from "@/lib/auth/session";
 import { sendOtp } from "@/lib/auth/otp-provider";
+import { blocksStaffSignIn, roleForSignIn, STAFF_BLOCKED_MESSAGE } from "@/lib/auth/otp-policy";
 import { safeEqualHex, sha256, sixDigitCode } from "@/lib/crypto";
 import { clientIpHash, rateLimit } from "@/lib/rate-limit";
 import { requestOtpSchema, verifyOtpSchema } from "@/lib/validation";
@@ -40,8 +41,13 @@ export async function requestOtp(_prev: OtpState, form: FormData): Promise<OtpSt
   if (!(await rateLimit(`otp:phone:${phone}`, 3, 15 * 60)) || !(await rateLimit(`otp:ip:${ip}`, 10, 60 * 60))) {
     return { step: "phone", phone, error: "Too many codes requested. Please wait 15 minutes and try again." };
   }
-  const code = sixDigitCode();
   const db = await getDb();
+  // SEC-001 (#7): on a live site that shows codes on screen, staff numbers get no code.
+  const existing = await db.query.users.findFirst({ where: eq(users.phoneE164, phone), columns: { role: true } });
+  if (blocksStaffSignIn(roleForSignIn(phone, existing?.role))) {
+    return { step: "phone", phone, error: STAFF_BLOCKED_MESSAGE };
+  }
+  const code = sixDigitCode();
   await db.insert(otpChallenges).values({
     phoneE164: phone,
     codeHash: sha256(code),
@@ -87,15 +93,20 @@ export async function verifyOtp(prev: OtpState, form: FormData): Promise<OtpStat
   }
   await db.update(otpChallenges).set({ consumedAt: new Date() }).where(eq(otpChallenges.id, challenge.id));
 
-  const adminPhones = (process.env.ADMIN_PHONES ?? "").split(",").map((p) => p.trim()).filter(Boolean);
   let user = await db.query.users.findFirst({ where: eq(users.phoneE164, parsed.data.phone) });
+  const role = roleForSignIn(parsed.data.phone, user?.role);
+  // Defence in depth for SEC-001 (#7): never create a staff session from an on-screen code.
+  if (blocksStaffSignIn(role)) {
+    await audit(user?.id ?? null, "auth.staff_blocked", "user", user?.id, { reason: "on_screen_code" });
+    return { step: "phone", phone, error: STAFF_BLOCKED_MESSAGE };
+  }
   if (!user) {
     [user] = await db
       .insert(users)
       .values({
         phoneE164: parsed.data.phone,
         phoneVerifiedAt: new Date(),
-        role: adminPhones.includes(parsed.data.phone) ? "admin" : "parent",
+        role,
       })
       .returning();
     await db.insert(consents).values({

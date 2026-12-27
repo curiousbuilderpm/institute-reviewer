@@ -5,6 +5,13 @@ Format: `vMAJOR.MINOR.PATCH`. MINOR goes up once per feedback iteration; PATCH i
 
 ## [Unreleased]
 
+## [v1.2.1] — 2026-12-27
+
+Hosted feedback beta hardening.
+
+- **Staff can't sign in with on-screen codes on the live site** ([#7](https://github.com/curiousbuilderpm/institute-reviewer/issues/7), SEC-001). When a production build shows sign-in codes on screen (`OTP_PROVIDER=console` + `ALLOW_CONSOLE_OTP=true`, as on the Vercel beta), admin and moderator numbers, and numbers in `ADMIN_PHONES`, get "This account can't sign in here." and no code; the verify step re-checks and writes an `auth.staff_blocked` audit entry. Parents and new numbers are unaffected. Staff moderate from `npm run dev` pointed at the same database, or on the live site once a real SMS/WhatsApp provider is set. Unit and e2e tests added.
+- Deploy notes for the hosted beta (Supabase transaction pooler, Vercel settings) in ARCHITECTURE.md §11.
+
 ## [v1.2.0] — 2026-12-27
 
 New requirement [REQ-001 / #6](https://github.com/curiousbuilderpm/institute-reviewer/issues/6): **Shiksha Guild**, a LinkedIn-style network for students, teachers, parents and institutes, as a new tab.

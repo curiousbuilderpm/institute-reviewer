@@ -229,7 +229,7 @@ npm run db:seed      # creates .data/pglite and seeds demo data
 npm run dev          # http://localhost:3000
 ```
 
-Demo logins (the OTP appears on screen while `OTP_PROVIDER=console`): **Admin** `99999 00000` · **Moderator** `99999 00001` · **Parent with data** `98765 00000`. Any other valid Indian mobile creates a new parent account.
+Demo logins (the OTP appears on screen while `OTP_PROVIDER=console`): **Admin** `99999 00000` · **Moderator** `99999 00001` · **Parent with data** `98765 00000`. Any other valid Indian mobile creates a new parent account. On a live site that shows codes on screen (the hosted beta), admin and moderator numbers are refused (SEC-001, [#7](https://github.com/curiousbuilderpm/institute-reviewer/issues/7)).
 
 **Manual steps (owner: you):**
 1. `git init && git add . && git commit`, then create the GitHub repo and push. `.env*` is git-ignored apart from `.env.example`.
@@ -238,6 +238,13 @@ Demo logins (the OTP appears on screen while `OTP_PROVIDER=console`): **Admin** 
 4. Set `AUTH_SECRET` (`openssl rand -base64 32`), `ADMIN_PHONES` and `NEXT_PUBLIC_SITE_URL` in the host's environment (Vercel or other).
 5. Legal review of `/privacy` and `/guidelines`. Appoint a Grievance Officer and replace the placeholder email.
 6. Replace the demo institutions with real catalogue data (UDISE+ public data, board affiliation lists), with `is_demo = false`.
+
+**Hosted feedback beta (Vercel + Supabase, free tiers), as set up on 2026-12-27:**
+1. **Supabase:** in the project's **Connect** dialog, open the **Direct** tab and choose **Transaction pooler** (`…pooler.supabase.com:6543`). The "Direct connection" host is IPv6-only and unreachable from Vercel. Free projects pause after 7 days without activity; restore from the dashboard before each feedback round.
+2. **Load the database** from a checkout with the string in `.env.local` (the npm scripts do not read `.env.local`, which keeps `npm run db:seed` from wiping the hosted database by accident):
+   `npx tsx --env-file=.env.local scripts/migrate.ts`, then, for demo data only, `npx tsx --env-file=.env.local src/db/seed.ts` (**destructive**).
+3. **Vercel** → Settings → Environment Variables (Production and Preview): `DATABASE_URL`, `AUTH_SECRET`, `NEXT_PUBLIC_SITE_URL`, `OTP_PROVIDER=console`, `ALLOW_CONSOLE_OTP=true`; leave `ADMIN_PHONES` empty. Redeploy after any change.
+4. **Beta sign-in rule (SEC-001, [#7](https://github.com/curiousbuilderpm/institute-reviewer/issues/7)):** with on-screen codes on a live site, staff numbers get no code. Moderate by running `npm run dev` locally with the same `DATABASE_URL` in `.env.local` (Next.js reads it, so local actions change live data). Ask testers to use made-up numbers: any parent account can be opened by whoever types its number.
 
 ---
 
@@ -282,6 +289,7 @@ Demo logins (the OTP appears on screen while `OTP_PROVIDER=console`): **Admin** 
 | 2026-12-27 | v1.2.0: Guild safety without gates. Post-moderation (publish first), but allegation/profanity terms hold a post for a moderator; 3 reports auto-hide; contact details only in the listing field; no DMs | Keeps open access while stopping the worst cases (defamation, doxxing, grooming via DMs) | Product | Report rate per 100 posts above 2%, or any child-safety incident |
 | 2026-12-27 | v1.2.0: Guild identity is a separate `guild_profiles` table, guest profiles keyed by an httpOnly cookie hash | Reuses `users` for signed-in members without forcing sign-up; reviews stay anonymous and unlinked to Guild posts | Eng | Guest → account merge becomes a top request |
 | 2026-12-27 | v1.2.0: institute ads must link an institution and are always labelled "Promoted · Institute Ad" | Parents see the independent ratings next to any ad; no undisclosed promotion | Product | Never weaken; paid placement would need its own labelling review |
+| 2026-12-27 | v1.2.1: hosted beta runs on on-screen codes, but staff accounts never sign in that way on a live site (SEC-001, #7) | Lets testers in without an SMS provider while keeping the moderation console closed; seeded staff numbers are public in the README | Product + Eng | A real SMS/WhatsApp provider is configured (rule switches off by itself) |
 
 
 ---
