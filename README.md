@@ -5,6 +5,7 @@ Parents verify by phone OTP, review anonymously, and choose which of 8 parameter
 Searchers pick the parameters they care about and the ranking re-weights to match.
 
 > Design, ERD, API contract, compliance notes and the decision log are in **[ARCHITECTURE.md](ARCHITECTURE.md)**.
+> User feedback and iteration history: **[feedback/](feedback/README.md)** → **[CHANGELOG.md](CHANGELOG.md)**.
 
 ## Quick start (no database install needed)
 

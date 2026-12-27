@@ -49,3 +49,6 @@ next-env.d.ts
 # playwright
 /test-results
 /playwright-report
+
+# raw user-research notes (may contain personal data; never commit)
+/feedback/raw/

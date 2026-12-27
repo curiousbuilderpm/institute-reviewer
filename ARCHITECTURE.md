@@ -4,7 +4,7 @@
 >
 > **North-star metric:** the share of institution pages a first-time parent visits that show **at least 3 parameter scores, each backed by 3 or more verified ratings**. This is the point at which a page is useful for comparing schools. **Demo-seed baseline: 22 of 28 institutions (79%) are decision-ready, with 160 of 224 parameter slots shown.** This is synthetic data. **There is no real baseline yet.** Measure it in the first week after launch with the query in §12.
 
-This is the single reference file for future iterations. Update the **Decision log** (§14) whenever a V1 assumption changes.
+This is the single reference file for future iterations. Update the **Decision log** (§14) whenever a V1 assumption changes. User feedback is tracked in [feedback/BACKLOG.md](feedback/BACKLOG.md) and released through [CHANGELOG.md](CHANGELOG.md).
 
 ---
 
