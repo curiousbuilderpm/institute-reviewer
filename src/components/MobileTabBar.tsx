@@ -9,6 +9,7 @@ const icon = {
   compare: "M8 3v18M16 3v18M3 8h5M16 16h5",
   user: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-7 9a7 7 0 0 1 14 0",
   shield: "M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z",
+  guild: "M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm-6 9a6 6 0 0 1 12 0M17 11a2.5 2.5 0 1 0 0-5M17.5 14a5 5 0 0 1 3.5 5",
 };
 
 /** Bottom tab bar: thumb-reachable primary nav on phones (and in the Capacitor shell). */
@@ -18,6 +19,7 @@ export function MobileTabBar({ signedIn, staff }: { signedIn: boolean; staff: bo
     { href: "/", label: "Home", d: icon.home },
     { href: "/schools", label: "Explore", d: icon.search },
     { href: "/compare", label: "Compare", d: icon.compare },
+    { href: "/shiksha-guild", label: "Guild", d: icon.guild },
     staff
       ? { href: "/admin", label: "Moderate", d: icon.shield }
       : { href: signedIn ? "/me" : "/login", label: signedIn ? "Me" : "Sign in", d: icon.user },
@@ -27,7 +29,7 @@ export function MobileTabBar({ signedIn, staff }: { signedIn: boolean; staff: bo
       aria-label="Primary"
       className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur sm:hidden"
     >
-      <ul className="grid grid-cols-4">
+      <ul className="grid grid-cols-5">
         {tabs.map((t) => {
           const active = t.href === "/" ? path === "/" : path.startsWith(t.href);
           return (

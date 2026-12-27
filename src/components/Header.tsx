@@ -26,6 +26,7 @@ export async function Header() {
           <nav className="hidden items-center gap-1 text-sm font-medium sm:flex" aria-label="Main">
             <Link href="/schools" className="rounded-lg px-3 py-2 hover:bg-canvas">Explore</Link>
             <Link href="/compare" className="rounded-lg px-3 py-2 hover:bg-canvas">Compare</Link>
+            <Link href="/shiksha-guild" className="rounded-lg px-3 py-2 hover:bg-canvas">Shiksha Guild</Link>
             {isStaff(user) && (
               <Link href="/admin" className="rounded-lg px-3 py-2 hover:bg-canvas">Moderation</Link>
             )}
