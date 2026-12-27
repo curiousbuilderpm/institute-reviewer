@@ -1,0 +1,64 @@
+name: User feedback item (FB-ID)
+description: One distinct user problem from a feedback round. Title format "[FB-0NN] <what changes>".
+title: "[FB-0NN] "
+labels: ["user-feedback"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        One issue per FB-ID in `feedback/BACKLOG.md`. Keep participant details anonymised (P1, P2…); this repo is public.
+        After creating it: add the `round-NN`, `sev:S*` and `area:*` labels, set the release milestone, and put the issue number in the backlog row.
+  - type: input
+    id: fb_id
+    attributes:
+      label: Feedback ID and round
+      placeholder: "FB-006 · R02 (2027-01-15) · seen on v1.1.0"
+    validations:
+      required: true
+  - type: dropdown
+    id: severity
+    attributes:
+      label: Severity
+      options:
+        - S1 — blocks a core task (find, compare, review, trust)
+        - S2 — real friction; the task still gets done
+        - S3 — polish or preference
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: The user problem, not the suggested solution. Who is affected and what goes wrong.
+    validations:
+      required: true
+  - type: textarea
+    id: current
+    attributes:
+      label: Current behaviour
+      description: What the shipped build does today, with the version.
+    validations:
+      required: true
+  - type: textarea
+    id: change
+    attributes:
+      label: Change
+      description: What functionality changes, screen by screen.
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      value: |
+        - [ ] 
+    validations:
+      required: true
+  - type: textarea
+    id: out_of_scope
+    attributes:
+      label: Out of scope
+  - type: textarea
+    id: areas
+    attributes:
+      label: Areas (files / routes)

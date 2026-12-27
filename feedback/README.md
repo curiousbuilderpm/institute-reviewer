@@ -4,7 +4,7 @@ Every round of user feedback runs through four steps. Each step leaves a file in
 
 ```
  1. CAPTURE            2. TRIAGE                3. BUILD                 4. CLOSE THE LOOP
- raw notes  ──────►  rounds/YYYY-MM-DD-rNN.md ──► BACKLOG.md decision ──► commit "feat(FB-007): …"
+ raw notes  ──────►  rounds/YYYY-MM-DD-rNN.md ──► BACKLOG.md decision ──► commit "feat(FB-007): … (closes #7)"
  (raw/, local only)  anonymised observations     Now / Next / Later /     CHANGELOG.md entry
                      each mapped to an FB-ID     Won't / Need evidence    git tag v1.N.0 → push
                                                                           next round re-tests it
@@ -16,7 +16,8 @@ Every round of user feedback runs through four steps. Each step leaves a file in
 |---|---|---|
 | `raw/` | Verbatim notes, recordings, transcripts, names, contact details | **No.** Git-ignored. The repo is public. |
 | `rounds/YYYY-MM-DD-rNN.md` | One file per feedback round: who (anonymised), what build they saw, observations | Yes |
-| `BACKLOG.md` | One row per distinct problem (FB-ID), with frequency across rounds, severity, decision and status | Yes |
+| `BACKLOG.md` | One row per distinct problem (FB-ID), with frequency across rounds, severity, decision, status and its GitHub issue | Yes |
+| GitHub issues | One issue per FB-ID: problem, current behaviour, the change, acceptance criteria, files touched. Label `user-feedback`; milestone = the release that ships it | On GitHub |
 | `../CHANGELOG.md` | What each release changed, and which FB-IDs it closed | Yes |
 
 ## Rules
@@ -36,13 +37,15 @@ Every round of user feedback runs through four steps. Each step leaves a file in
    | — | Unclear or contradictory | **Need evidence**: write the question for the next round |
 
 6. **Status flow:** `Open → In build → Shipped (vX.Y.Z) → Validated` (confirmed fixed in a later round) or `Reopened`.
-7. **Each iteration is a release:** commits reference FB-IDs, `CHANGELOG.md` gets an entry, then `git tag vX.Y.Z` and push with tags. CI must be green before the tag.
+7. **Every FB-ID gets a GitHub issue.** Title `[FB-0NN] <what changes>`, created from the *User feedback item* template, with labels `user-feedback`, `round-NN`, `sev:S1|S2|S3`, `area:*` (add `needs-decision` if the call isn't made) and the target release as milestone. The issue number goes in the backlog's Issue column. To see what changed after a release: filter issues by milestone, or by label `user-feedback`.
+8. **Each iteration is a release:** commits reference the FB-ID and close its issue (`feat(FB-004): category-filtered feedback (closes #4)`), `CHANGELOG.md` lists each change with its issue link, then `git tag vX.Y.Z` and push with tags. CI must be green before the tag.
 
 ## Each round, step by step
 
 1. Put the raw notes in `raw/` (or paste them into the Claude session).
 2. Copy `rounds/_TEMPLATE.md` to `rounds/<date>-r<NN>.md` and fill it in, anonymised.
 3. Update `BACKLOG.md`: new FB-IDs, `Heard` counts, decisions.
-4. Build the **Now** items. Commit as `fix(FB-012): …` or `feat(FB-012): …`.
-5. Add the `CHANGELOG.md` entry, tag, push, check CI.
-6. Put the Shipped items into the next round's script to validate them.
+4. Open one GitHub issue per new FB-ID (or comment on the existing issue when a problem repeats) and link it in the backlog.
+5. Build the **Now** items. Commit as `fix(FB-012): … (closes #12)` or `feat(FB-012): … (closes #12)`.
+6. Add the `CHANGELOG.md` entry, tag, push, check CI. Close the milestone.
+7. Put the Shipped items into the next round's script to validate them.
