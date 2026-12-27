@@ -1,0 +1,181 @@
+/**
+ * Domain constants shared by the DB schema, validation, seed and UI.
+ * Adding a new institution type later (coaching_institute, college) means:
+ *   1. add it to INSTITUTION_TYPES here,
+ *   2. generate a migration (ALTER TYPE institution_type ADD VALUE ...),
+ *   3. tag which PARAMETERS apply to it via `appliesTo`.
+ * Nothing else in V1 hard-codes the two V1 types.
+ */
+
+export const INSTITUTION_TYPES = ["nursery", "school"] as const;
+export type InstitutionType = (typeof INSTITUTION_TYPES)[number];
+
+export const INSTITUTION_TYPE_LABEL: Record<InstitutionType, string> = {
+  nursery: "Nursery / Preschool",
+  school: "K-12 School",
+};
+
+export const BOARDS = [
+  "CBSE",
+  "ICSE/ISC",
+  "IB",
+  "IGCSE",
+  "State Board",
+  "Montessori",
+  "Waldorf",
+  "Reggio Emilia",
+] as const;
+export type Board = (typeof BOARDS)[number];
+
+export const CITIES = [
+  { slug: "bengaluru", name: "Bengaluru" },
+  { slug: "mumbai", name: "Mumbai" },
+  { slug: "delhi-ncr", name: "Delhi NCR" },
+  { slug: "hyderabad", name: "Hyderabad" },
+  { slug: "pune", name: "Pune" },
+] as const;
+export type CitySlug = (typeof CITIES)[number]["slug"];
+
+export function cityName(slug: string): string {
+  return CITIES.find((c) => c.slug === slug)?.name ?? slug;
+}
+
+/** Annual tuition bands, INR. */
+export const FEE_BANDS = [
+  { key: "under_50k", label: "Under ₹50k / yr" },
+  { key: "50k_1l", label: "₹50k – 1L / yr" },
+  { key: "1l_2l", label: "₹1L – 2L / yr" },
+  { key: "2l_4l", label: "₹2L – 4L / yr" },
+  { key: "above_4l", label: "Above ₹4L / yr" },
+] as const;
+export type FeeBand = (typeof FEE_BANDS)[number]["key"];
+export const FEE_BAND_KEYS = FEE_BANDS.map((f) => f.key) as [FeeBand, ...FeeBand[]];
+
+export function feeBandLabel(key: string): string {
+  return FEE_BANDS.find((f) => f.key === key)?.label ?? key;
+}
+
+export const STAGES = [
+  { key: "playgroup", label: "Playgroup", for: ["nursery"] },
+  { key: "nursery", label: "Nursery", for: ["nursery", "school"] },
+  { key: "kg", label: "KG (LKG/UKG)", for: ["nursery", "school"] },
+  { key: "primary", label: "Primary (1–5)", for: ["school"] },
+  { key: "middle", label: "Middle (6–8)", for: ["school"] },
+  { key: "secondary", label: "Secondary (9–10)", for: ["school"] },
+  { key: "senior_secondary", label: "Senior Secondary (11–12)", for: ["school"] },
+] as const;
+export type Stage = (typeof STAGES)[number]["key"];
+export const STAGE_KEYS = STAGES.map((s) => s.key) as [Stage, ...Stage[]];
+
+export function stageLabel(key: string): string {
+  return STAGES.find((s) => s.key === key)?.label ?? key;
+}
+
+/**
+ * Selectable review parameters. `overall` is mandatory on every review;
+ * every other parameter is opt-in for the reviewer and opt-in as a
+ * ranking weight for the searcher.
+ */
+export const PARAMETERS = [
+  {
+    key: "overall",
+    label: "Overall",
+    short: "Overall",
+    description: "Your overall experience and whether you'd recommend it.",
+    appliesTo: ["nursery", "school"],
+  },
+  {
+    key: "academics",
+    label: "Curriculum quality & academics",
+    short: "Academics",
+    description: "Teaching quality, curriculum delivery, homework load, learning outcomes.",
+    appliesTo: ["nursery", "school"],
+  },
+  {
+    key: "admissions",
+    label: "Admissions & waitlist transparency",
+    short: "Admissions",
+    description: "Clear criteria, fair waitlist, no donation/capitation pressure.",
+    appliesTo: ["nursery", "school"],
+  },
+  {
+    key: "staff",
+    label: "Teacher-to-child ratio & staff stability",
+    short: "Staff",
+    description: "Class sizes, assistant teachers, how often teachers change mid-year.",
+    appliesTo: ["nursery", "school"],
+  },
+  {
+    key: "inclusion",
+    label: "Inclusion / SEN support",
+    short: "Inclusion",
+    description: "Support for special educational needs, shadow teachers, counsellors.",
+    appliesTo: ["nursery", "school"],
+  },
+  {
+    key: "transport",
+    label: "Transport & GPS safety",
+    short: "Transport",
+    description: "Bus availability, GPS tracking, attendants, pickup/drop protocols.",
+    appliesTo: ["nursery", "school"],
+  },
+  {
+    key: "fees",
+    label: "Fee structure, hikes & hidden charges",
+    short: "Fees",
+    description: "Predictable annual hikes, itemised fees, no surprise charges.",
+    appliesTo: ["nursery", "school"],
+  },
+  {
+    key: "safety",
+    label: "Hygiene, campus safety & CCTV/access",
+    short: "Safety",
+    description: "Cleanliness, washrooms, CCTV, visitor access control, medical room.",
+    appliesTo: ["nursery", "school"],
+  },
+  {
+    key: "responsiveness",
+    label: "Accreditation & PTM responsiveness",
+    short: "Responsiveness",
+    description: "Inspection/accreditation status, PTM quality, response to parent concerns.",
+    appliesTo: ["nursery", "school"],
+  },
+] as const;
+
+export type ParameterKey = (typeof PARAMETERS)[number]["key"];
+export const PARAMETER_KEYS = PARAMETERS.map((p) => p.key) as [ParameterKey, ...ParameterKey[]];
+export const DETAIL_PARAMETERS = PARAMETERS.filter((p) => p.key !== "overall");
+export const DETAIL_PARAMETER_KEYS = DETAIL_PARAMETERS.map((p) => p.key);
+
+export function parameter(key: string) {
+  return PARAMETERS.find((p) => p.key === key);
+}
+
+/** A parameter aggregate is only shown publicly once it has this many ratings. */
+export const MIN_RESPONSES_TO_SHOW = 3;
+
+/** Max institutions in a side-by-side comparison. */
+export const MAX_COMPARE = 3;
+
+export const REPORT_REASONS = [
+  { key: "false_information", label: "Factually incorrect" },
+  { key: "defamatory", label: "Defamatory / names an individual" },
+  { key: "privacy", label: "Reveals personal information" },
+  { key: "offensive", label: "Abusive or offensive" },
+  { key: "spam", label: "Spam / not a genuine parent" },
+  { key: "other", label: "Other" },
+] as const;
+export type ReportReason = (typeof REPORT_REASONS)[number]["key"];
+export const REPORT_REASON_KEYS = REPORT_REASONS.map((r) => r.key) as [
+  ReportReason,
+  ...ReportReason[],
+];
+
+export const SITE = {
+  name: "Shala",
+  tagline: "Honest, verified parent reviews of nurseries and schools in India",
+  url: process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000",
+};
+
+/** Bump when the privacy notice changes; stored with every consent record. */
+export const POLICY_VERSION = "2026-12-v1";

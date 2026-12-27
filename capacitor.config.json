@@ -1,0 +1,12 @@
+{
+  "appId": "in.shala.app",
+  "appName": "Shala",
+  "webDir": "public",
+  "server": {
+    "url": "https://REPLACE-WITH-DEPLOYED-URL",
+    "cleartext": false,
+    "androidScheme": "https"
+  },
+  "ios": { "contentInset": "automatic" },
+  "android": { "allowMixedContent": false }
+}
