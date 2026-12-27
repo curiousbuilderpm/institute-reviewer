@@ -240,7 +240,7 @@ Demo logins (the OTP appears on screen while `OTP_PROVIDER=console`): **Admin** 
 6. Replace the demo institutions with real catalogue data (UDISE+ public data, board affiliation lists), with `is_demo = false`.
 
 **Hosted feedback beta (Vercel + Supabase, free tiers), as set up on 2026-12-27:**
-1. **Supabase:** in the project's **Connect** dialog, open the **Direct** tab and choose **Transaction pooler** (`…pooler.supabase.com:6543`). The "Direct connection" host is IPv6-only and unreachable from Vercel. Free projects pause after 7 days without activity; restore from the dashboard before each feedback round.
+1. **Supabase:** in the project's **Connect** dialog, open the **Direct** tab and choose **Transaction pooler** (`…pooler.supabase.com:6543`). The "Direct connection" host is IPv6-only and unreachable from Vercel. The client sets `max_pipeline: 1` because Supavisor before 2.10 hangs on pipelined queries in transaction mode (see `src/db/connect.ts`). Set the Vercel function region next to the database (Settings → Functions); every page makes several round trips. Free projects pause after 7 days without activity; restore from the dashboard before each feedback round.
 2. **Load the database** from a checkout with the string in `.env.local` (the npm scripts do not read `.env.local`, which keeps `npm run db:seed` from wiping the hosted database by accident):
    `npx tsx --env-file=.env.local scripts/migrate.ts`, then, for demo data only, `npx tsx --env-file=.env.local src/db/seed.ts` (**destructive**).
 3. **Vercel** → Settings → Environment Variables (Production and Preview): `DATABASE_URL`, `AUTH_SECRET`, `NEXT_PUBLIC_SITE_URL`, `OTP_PROVIDER=console`, `ALLOW_CONSOLE_OTP=true`; leave `ADMIN_PHONES` empty. Redeploy after any change.

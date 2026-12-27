@@ -5,6 +5,8 @@ Format: `vMAJOR.MINOR.PATCH`. MINOR goes up once per feedback iteration; PATCH i
 
 ## [Unreleased]
 
+- **Pages no longer hang on Supabase's transaction pooler.** Profile pages (several queries at once) could stall the pooler, after which every page on the live site hung or errored. The database client now sends one query at a time per connection (`max_pipeline: 1`) and gives up after 15 seconds (`query_timeout`) instead of hanging.
+
 ## [v1.2.1] — 2026-12-27
 
 Hosted feedback beta hardening.

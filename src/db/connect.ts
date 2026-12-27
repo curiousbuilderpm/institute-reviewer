@@ -16,7 +16,19 @@ export async function connect(opts: { migrate: boolean }): Promise<{ db: DB; clo
   if (url) {
     const { drizzle } = await import("drizzle-orm/postgres-js");
     const postgres = (await import("postgres")).default;
-    const client = postgres(url, { max: 10, prepare: false, idle_timeout: 20, connect_timeout: 10 });
+    const client = postgres(url, {
+      max: 10,
+      // Poolers in transaction mode (Supabase Supavisor on :6543, PgBouncer) don't keep
+      // named prepared statements, and Supavisor before 2.10 hangs on pipelined queries:
+      // their answers never arrive. One query per connection at a time avoids both.
+      prepare: false,
+      max_pipeline: 1,
+      // Backstop: a pooler that stops answering fails the query (error page) instead of
+      // hanging the request and holding a pooler slot until Vercel kills the function.
+      query_timeout: 15,
+      idle_timeout: 20,
+      connect_timeout: 10,
+    });
     const db = drizzle(client, { schema });
     if (opts.migrate) {
       const { migrate } = await import("drizzle-orm/postgres-js/migrator");
