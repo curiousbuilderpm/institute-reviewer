@@ -119,7 +119,7 @@ rate_limit_events(bucket, created_at)   audit_log(actor, action, entity, meta)
 |---|---|
 | `institutions` | `slug` unique · `type institution_type` (enum: nursery, school) · `city, locality, pincode` · `boards text[]` (GIN) · `fee_band` enum · `lat/lng` · `verification_status` (unverified / verified / claimed) · `search tsvector GENERATED` (GIN) · `is_demo` |
 | `reviews` | **unique (user_id, institution_id)**, so one review per parent per institution and edits replace it · `status` (pending / approved / rejected / flagged) · `overall_rating` CHECK 1–5 · `would_recommend` · `stage` enum · `cohort_year?` · `title, summary` (CHECK 20–600 chars) · `pros/cons/advice?` · `reviewer_city` · `auto_flags jsonb` · moderation fields |
-| `review_ratings` | PK (review_id, parameter_key) · `score` CHECK 1–5 · FK to `review_parameters` |
+| `review_ratings` | PK (review_id, parameter_key) · `score` CHECK 1–5 · `comment?` CHECK 1–280 chars (v1.1.0, the parent's note on that one topic, screened like all review text) · FK to `review_parameters` |
 | `users` | `phone_e164` unique, CHECK E.164 · `email?` · `role` (parent / moderator / admin) · `city?` |
 | `reports` | Never deletes a review. "Upheld" moves the review to `flagged` for a second look. |
 
@@ -175,6 +175,8 @@ type ActionResult = { ok: true; message?: string } | { ok: false; error: string;
 - **Weighted match** = mean of the Bayesian scores over the parameters the parent selected. A parameter with no ratings contributes the prior (neutral), so a school gains nothing from being unrated on what you care about. `coverage` (the share of selected parameters that have ratings) is returned for a future UI hint.
 - **Display threshold:** a parameter's average is shown only at **3 or more ratings** (`MIN_RESPONSES_TO_SHOW`). Below that the UI shows "n/3 ratings".
 - **Themes:** a transparent keyword lexicon over approved pros and cons. Auditable by moderators; swap for an LLM classifier later.
+- **Meaning of a score (v1.1.0):** every score is parent satisfaction, 1–5, higher always better. `PARAMETERS` in `constants.ts` holds each parameter's `low` / `high` anchor text, the single source for the UI.
+- **Category snippets (v1.1.0, `src/lib/snippets.ts`):** for a selected parameter, show only what parents said about it. Order: the parent's own topic comment (`review_ratings.comment`, exact), then sentences from summary / liked / could-improve / advice that contain one of the parameter's `keywords` (whole word, optional plural, no prefixes). Tone comes from the field (liked / could improve / said) or, for topic comments, the score. Only the public projection of approved reviews is matched. Keyword matching is approximate; measure it with the precision check in §12 before replacing it with a classifier.
 
 ---
 
@@ -249,6 +251,9 @@ Demo logins (the OTP appears on screen while `OTP_PROVIDER=console`): **Admin** 
 | Moderation SLA | median time from `created_at` to `moderated_at` | `reviews` |
 | Parameter opt-in depth | average detail parameters per review | `review_ratings` |
 | Dispute rate | reports per 100 approved reviews, % upheld | `reports` |
+| Topic comment rate (v1.1.0) | % of detail ratings that carry a comment | `review_ratings` (comment not null / parameter_key <> 'overall') |
+| Snippet coverage (v1.1.0) | % of institution × parameter pairs with ≥ 1 matching snippet | `countTopic()` over approved reviews |
+| Snippet precision (v1.1.0) | % of keyword-matched sentences a human judges on-topic | Manual: label 50 random snippets per round. **No baseline yet.** |
 
 ---
 
@@ -271,3 +276,5 @@ Demo logins (the OTP appears on screen while `OTP_PROVIDER=console`): **Admin** 
 | 2026-12-27 | Bayesian prior m=3.6, C=3; display threshold 3 | Small-sample fairness | Product | Re-fit m to the real platform mean after 1k reviews |
 | 2026-12-27 | Cache Components off, SSR everywhere | Immediate moderation consistency; build needs no DB | Eng | Traffic or TTFB targets (§10) |
 | 2026-12-27 | Fictional seed data only | Defamation | Product | Never |
+| 2026-12-27 | v1.1.0: child's age is a URL filter only, never stored | DPDP: no child data processed for a search | Product | A parent account feature that needs it, with consent |
+| 2026-12-27 | v1.1.0: category feedback by keyword lexicon, plus parent-tagged topic comments (FB-004 + FB-005 shipped together) | Transparent and testable; topic comments give exact data for new reviews | Product | Snippet precision below ~80% in round 2 |
