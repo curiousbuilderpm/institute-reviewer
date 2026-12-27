@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { AtAGlance } from "@/components/AtAGlance";
 import { ReviewCard } from "@/components/ReviewCard";
 import { SaveButton } from "@/components/SaveButton";
-import { Breadcrumbs, EmptyState, MetaLine, ParamBar, Stars, TypeBadge, VerificationBadge, fee } from "@/components/ui";
+import { Breadcrumbs, EmptyState, ParamBar, Stars, TypeBadge, VerificationBadge } from "@/components/ui";
 import { getCurrentUser } from "@/lib/auth/session";
 import { DETAIL_PARAMETERS, MIN_RESPONSES_TO_SHOW, SITE, STAGES, cityName } from "@/lib/constants";
 import { getAggregates, getApprovedReviews, getInstitutionBySlug, getSavedIds } from "@/lib/queries";
@@ -73,24 +74,13 @@ export default async function InstitutionPage({ params, searchParams }: PageProp
             {inst.isDemo && <span className="badge bg-amber-100 text-amber-900">Demo listing</span>}
           </div>
           <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">{inst.name}</h1>
-          <MetaLine items={[`${inst.locality}, ${cityName(inst.city)} ${inst.pincode}`, inst.boards.join(" / "), inst.gradesLabel, fee(inst.feeBand), inst.establishedYear && `Est. ${inst.establishedYear}`]} />
-          {inst.description && <p className="mt-3 max-w-2xl text-[15px]">{inst.description}</p>}
-          {inst.lat && inst.lng && (
-            <a
-              className="mt-2 inline-block text-sm font-medium text-brand-700 hover:underline"
-              href={`https://www.openstreetmap.org/?mlat=${inst.lat}&mlon=${inst.lng}#map=16/${inst.lat}/${inst.lng}`}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              📍 View on map
-            </a>
-          )}
         </div>
         <div className="flex shrink-0 items-center gap-2">
           <SaveButton institutionId={inst.id} initial={saved.has(inst.id)} />
           <Link href={`/reviews/new?institution=${inst.slug}`} className="btn-primary">Write a review</Link>
         </div>
       </header>
+      <AtAGlance inst={inst} />
 
       <div className="mt-6 grid gap-6 lg:grid-cols-[340px_1fr]">
         <aside className="space-y-4 lg:sticky lg:top-20 lg:self-start">
