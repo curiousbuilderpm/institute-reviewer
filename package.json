@@ -44,8 +44,5 @@
   },
   "engines": {
     "node": ">=22"
-  },
-  "optionalDependencies": {
-    "@rolldown/binding-darwin-arm64": "^1.6.0"
   }
 }
