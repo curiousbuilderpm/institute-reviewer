@@ -39,13 +39,16 @@ export async function submitReview(input: unknown): Promise<ActionResult> {
   const inst = await db.query.institutions.findFirst({ where: eq(institutions.id, v.institutionId) });
   if (!inst) return { ok: false, error: "That institution no longer exists", field: "institutionId" };
 
+  // Topic comments (FB-005) go through the same PII / profanity / risk screen.
+  const commentFields = Object.fromEntries(Object.entries(v.ratingComments).map(([k, c]) => [`comment:${k}`, c]));
   const { fields, flags, needsPriorityReview } = screen({
     title: v.title,
     summary: v.summary,
     pros: v.pros,
     cons: v.cons,
     advice: v.advice,
-  });
+    ...commentFields,
+  } as Record<string, string | undefined>);
 
   const values = {
     institutionId: inst.id,
@@ -78,7 +81,12 @@ export async function submitReview(input: unknown): Promise<ActionResult> {
     await tx.delete(reviewRatings).where(eq(reviewRatings.reviewId, row.id));
     await tx.insert(reviewRatings).values([
       { reviewId: row.id, parameterKey: "overall", score: v.overallRating },
-      ...Object.entries(v.ratings).map(([k, score]) => ({ reviewId: row.id, parameterKey: k, score })),
+      ...Object.entries(v.ratings).map(([k, score]) => ({
+        reviewId: row.id,
+        parameterKey: k,
+        score,
+        comment: fields[`comment:${k}`]?.trim().slice(0, 280) || null,
+      })),
     ]);
     await tx.insert(consents).values({
       userId: user.id,

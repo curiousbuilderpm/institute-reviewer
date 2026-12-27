@@ -20,6 +20,7 @@ type Draft = {
   summary: string;
   params: string[];
   ratings: Record<string, number>;
+  comments: Record<string, string>;
   pros: string;
   cons: string;
   advice: string;
@@ -39,6 +40,7 @@ const empty: Draft = {
   summary: "",
   params: [],
   ratings: {},
+  comments: {},
   pros: "",
   cons: "",
   advice: "",
@@ -118,6 +120,7 @@ function Wizard({ options, presetSlug, signedIn, userCity }: { options: Opt[]; p
         title: d.title,
         summary: d.summary,
         ratings: Object.fromEntries(d.params.map((p) => [p, d.ratings[p]])),
+        ratingComments: Object.fromEntries(d.params.filter((p) => d.comments[p]?.trim()).map((p) => [p, d.comments[p].trim()])),
         pros: d.pros,
         cons: d.cons,
         advice: d.advice,
@@ -249,13 +252,26 @@ function Wizard({ options, presetSlug, signedIn, userCity }: { options: Opt[]; p
             </div>
             <div className="space-y-3">
               {DETAIL_PARAMETERS.filter((p) => d.params.includes(p.key)).map((p) => (
-                <div key={p.key} className="flex flex-col gap-2 rounded-xl border border-line p-3 sm:flex-row sm:items-center sm:justify-between">
-                  <div>
-                    <p className="text-sm font-semibold">{p.short}</p>
-                    <p className="text-xs text-muted">{p.description}</p>
-                    <ScaleAnchors paramKey={p.key} className="mt-1 text-ink/70" />
+                <div key={p.key} className="space-y-2 rounded-xl border border-line p-3">
+                  <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                    <div>
+                      <p className="text-sm font-semibold">{p.short}</p>
+                      <p className="text-xs text-muted">{p.description}</p>
+                      <ScaleAnchors paramKey={p.key} className="mt-1 text-ink/70" />
+                    </div>
+                    <StarInput value={d.ratings[p.key] ?? 0} onChange={(v) => set("ratings", { ...d.ratings, [p.key]: v })} label={p.short} />
                   </div>
-                  <StarInput value={d.ratings[p.key] ?? 0} onChange={(v) => set("ratings", { ...d.ratings, [p.key]: v })} label={p.short} />
+                  <div>
+                    <label className="sr-only" htmlFor={`c-${p.key}`}>Comment on {p.short} (optional)</label>
+                    <input
+                      id={`c-${p.key}`}
+                      className="input py-2 text-sm"
+                      maxLength={280}
+                      value={d.comments[p.key] ?? ""}
+                      onChange={(e) => set("comments", { ...d.comments, [p.key]: e.target.value })}
+                      placeholder={`Anything to add about ${p.short}? (optional)`}
+                    />
+                  </div>
                 </div>
               ))}
             </div>

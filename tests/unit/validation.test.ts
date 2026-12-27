@@ -39,6 +39,25 @@ describe("reviewInputSchema", () => {
   it("rejects unexpected fields (no mass assignment)", () => {
     expect(reviewInputSchema.safeParse({ ...valid, status: "approved" }).success).toBe(false);
   });
+  it("accepts an optional comment per rated topic and drops blank ones (FB-005)", () => {
+    const r = reviewInputSchema.safeParse({ ...valid, ratings: { fees: 2 }, ratingComments: { fees: " Hikes every term ", safety: "" } });
+    expect(r.success).toBe(true);
+    expect(r.data?.ratingComments).toEqual({ fees: "Hikes every term" });
+  });
+  it("rejects a topic comment without a rating, or over 280 chars (FB-005)", () => {
+    expect(reviewInputSchema.safeParse({ ...valid, ratings: {}, ratingComments: { fees: "Too high" } }).success).toBe(false);
+    expect(reviewInputSchema.safeParse({ ...valid, ratings: { fees: 2 }, ratingComments: { fees: "x".repeat(281) } }).success).toBe(false);
+  });
+});
+
+describe("directoryQuerySchema age (FB-001)", () => {
+  it("accepts half-year ages and ignores junk", () => {
+    expect(directoryQuerySchema.parse({ age: "2.5" }).age).toBe(2.5);
+    expect(directoryQuerySchema.parse({ age: "" }).age).toBeUndefined();
+    expect(directoryQuerySchema.parse({ age: "abc" }).age).toBeUndefined();
+    expect(directoryQuerySchema.parse({ age: "2.3" }).age).toBeUndefined();
+    expect(directoryQuerySchema.parse({}).age).toBeUndefined();
+  });
 });
 
 describe("directoryQuerySchema", () => {

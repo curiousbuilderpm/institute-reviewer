@@ -53,6 +53,18 @@ export function ReviewCard({ r }: { r: PublicReview }) {
           ))}
         </ul>
       )}
+      {r.ratings.some((x) => x.comment) && (
+        <dl className="space-y-1.5 text-sm">
+          {r.ratings
+            .filter((x) => x.comment)
+            .map((x) => (
+              <div key={x.parameterKey} className="flex gap-2">
+                <dt className="shrink-0 font-medium">On {parameter(x.parameterKey)?.short} ({x.score}★):</dt>
+                <dd className="text-muted">{x.comment}</dd>
+              </div>
+            ))}
+        </dl>
+      )}
       <footer className="flex items-center justify-between text-xs text-muted">
         <span>{r.wouldRecommend ? "✅ Recommends" : "❌ Does not recommend"}</span>
         <ReportDialog reviewId={r.id} />

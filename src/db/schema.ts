@@ -202,6 +202,8 @@ export const reviewRatings = pgTable(
       .notNull()
       .references(() => reviewParameters.key),
     score: smallint("score").notNull(), // 1..5, CHECK added in migration
+    /** FB-005: optional parent comment on this one topic (≤ 280 chars, screened like all review text). */
+    comment: text("comment"),
   },
   (t) => [
     primaryKey({ columns: [t.reviewId, t.parameterKey] }),

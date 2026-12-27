@@ -88,6 +88,11 @@ export const reviewInputSchema = z
         "Unknown parameter",
       )
       .default({}),
+    /** FB-005: optional one-line comment per rated parameter. */
+    ratingComments: z
+      .record(z.string(), z.string().trim().max(280, "Keep each topic comment under 280 characters"))
+      .default({})
+      .transform((r) => Object.fromEntries(Object.entries(r).filter(([, v]) => v.length > 0))),
     pros: optionalText(800),
     cons: optionalText(800),
     advice: optionalText(500),
@@ -95,7 +100,11 @@ export const reviewInputSchema = z
     attestGenuine: z.literal(true, { error: "Please confirm this is your genuine experience" }),
     attestNoNames: z.literal(true, { error: "Please confirm you have not named individuals" }),
   })
-  .strict();
+  .strict()
+  .refine((v) => Object.keys(v.ratingComments).every((k) => k in v.ratings), {
+    message: "A topic comment needs a rating for that topic",
+    path: ["ratingComments"],
+  });
 export type ReviewInput = z.infer<typeof reviewInputSchema>;
 
 export const reportSchema = z.object({

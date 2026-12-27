@@ -139,6 +139,56 @@ const SUMMARIES_BAD = [
 
 const clamp = (n: number) => Math.max(1, Math.min(5, Math.round(n)));
 
+/**
+ * FB-005 demo: some ratings carry a one-line topic comment. Drawn from a
+ * separate PRNG so adding them does not change any other seeded value.
+ */
+let seed2 = 7;
+const rand2 = () => {
+  seed2 = (seed2 * 1664525 + 1013904223) % 4294967296;
+  return seed2 / 4294967296;
+};
+const TOPIC_COMMENTS: Record<string, { good: string[]; bad: string[] }> = {
+  fees: {
+    good: ["Fee increase was announced in advance and every charge is itemised.", "Fair for what you get; no surprise charges in two years."],
+    bad: ["Annual charges went up twice in one year without notice.", "Extra payments for every event and the uniform add up quickly."],
+  },
+  transport: {
+    good: ["The bus is tracked live in the app and the attendant waits until we arrive.", "Pickup is always on time on our route."],
+    bad: ["Bus is often 20 minutes late and the tracking rarely works.", "No attendant on the van on our route."],
+  },
+  safety: {
+    good: ["Visitors cannot get past the gate without an ID check.", "Washrooms are cleaned every hour and there is a nurse on campus."],
+    bad: ["Washrooms are not cleaned often enough.", "Gate security lets parents in without checking."],
+  },
+  staff: {
+    good: ["Same class teacher and assistant for the whole year.", "Small groups with two adults in every class."],
+    bad: ["Our class teacher changed twice in one term.", "Classes have become too large for one teacher."],
+  },
+  responsiveness: {
+    good: ["The coordinator replies to messages the same day.", "PTMs are detailed and the teacher shares examples of work."],
+    bad: ["Emails go unanswered for a week.", "PTMs are five minutes and feel like a formality."],
+  },
+  admissions: {
+    good: ["Admission criteria were published and the waitlist was transparent.", "No donation was asked for at any point."],
+    bad: ["We were asked for a 'building fund' contribution at admission.", "Waitlist order changed without any explanation."],
+  },
+  inclusion: {
+    good: ["They arranged a shadow teacher and adapted the classroom for our son.", "The counsellor meets us every month."],
+    bad: ["Support for special needs is limited to a part-time counsellor.", "They suggested we look elsewhere after the assessment."],
+  },
+  academics: {
+    good: ["Phonics teaching is excellent and the reading progress is clear.", "Concepts are taught hands-on, not by rote."],
+    bad: ["Too much rote learning and worksheets.", "Homework is heavy for the age group."],
+  },
+};
+function topicComment(key: string, score: number): string | null {
+  const pool = TOPIC_COMMENTS[key];
+  if (!pool || rand2() > 0.35) return null;
+  const list = score >= 4 ? pool.good : score <= 2 ? pool.bad : rand2() > 0.5 ? pool.good : pool.bad;
+  return list[Math.floor(rand2() * list.length)];
+}
+
 async function main() {
   const { db, close } = await connect({ migrate: true });
   console.log("→ Resetting tables");
@@ -260,11 +310,10 @@ async function main() {
       };
       await db.insert(s.reviewRatings).values([
         { reviewId: r.id, parameterKey: "overall", score: overall },
-        ...chosen.map((k) => ({
-          reviewId: r.id,
-          parameterKey: k,
-          score: clamp(meta.quality + (bias[k] ?? 0) + (rand() - 0.5) * 2),
-        })),
+        ...chosen.map((k) => {
+          const score = clamp(meta.quality + (bias[k] ?? 0) + (rand() - 0.5) * 2);
+          return { reviewId: r.id, parameterKey: k, score, comment: topicComment(k, score) };
+        }),
       ]);
     }
   }

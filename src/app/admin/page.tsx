@@ -121,6 +121,18 @@ async function Queue() {
               {r.cons && <div><dt className="font-medium">Could improve</dt><dd className="text-muted">{r.cons}</dd></div>}
               {r.advice && <div><dt className="font-medium">Advice</dt><dd className="text-muted">{r.advice}</dd></div>}
             </dl>
+            {ratings.some((x) => x.reviewId === r.id && x.comment) && (
+              <ul className="mt-2 space-y-1 text-sm">
+                {ratings
+                  .filter((x) => x.reviewId === r.id && x.comment)
+                  .map((x) => (
+                    <li key={x.parameterKey}>
+                      <span className="font-medium">{parameter(x.parameterKey)?.short} ({x.score}★):</span>{" "}
+                      <span className="text-muted">{x.comment}</span>
+                    </li>
+                  ))}
+              </ul>
+            )}
             <p className="mt-2 text-xs text-muted">
               Ratings: {ratings.filter((x) => x.reviewId === r.id).map((x) => `${parameter(x.parameterKey)?.short} ${x.score}`).join(" · ")}
               {" · "}Author: verified, account since {authorCreated.toLocaleDateString("en-IN")}, {nByAuthor} review{nByAuthor > 1 ? "s" : ""} total
