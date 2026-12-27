@@ -119,6 +119,8 @@ export const directoryQuerySchema = z.object({
     .enum(["1"])
     .optional()
     .catch(undefined),
+  /** Child's age in years (FB-001). URL-only; never persisted. */
+  age: z.coerce.number().min(0.5).max(18).multipleOf(0.5).optional().catch(undefined),
   params: z
     .string()
     .optional()

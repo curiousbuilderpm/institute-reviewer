@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { InstitutionCard } from "@/components/InstitutionCard";
 import { ParamChipBar } from "@/components/ParamChipBar";
 import { getCurrentUser } from "@/lib/auth/session";
-import { BOARDS, CITIES, FEE_BANDS } from "@/lib/constants";
+import { BOARDS, CHILD_AGES, CITIES, FEE_BANDS, formatAge } from "@/lib/constants";
 import { getFeatured, getSavedIds } from "@/lib/queries";
 
 export const dynamic = "force-dynamic";
@@ -35,9 +35,9 @@ export default async function Home({ searchParams }: PageProps<"/">) {
             safety, transport, inclusion and more.
           </p>
 
-          <form action="/schools" className="card mt-6 grid gap-2 p-2 sm:grid-cols-[1fr_180px_auto] sm:p-2">
+          <form action="/schools" className="card mt-6 grid grid-cols-2 gap-2 p-2 sm:grid-cols-[1fr_170px_170px_auto] sm:p-2">
             <label className="sr-only" htmlFor="q">School name, locality or pincode</label>
-            <input id="q" name="q" className="input border-0 focus:ring-0" placeholder="School name, locality or pincode" />
+            <input id="q" name="q" className="input col-span-2 border-0 focus:ring-0 sm:col-span-1" placeholder="School name, locality or pincode" />
             <label className="sr-only" htmlFor="city">City</label>
             <select id="city" name="city" className="input" defaultValue="">
               <option value="">All cities</option>
@@ -45,7 +45,14 @@ export default async function Home({ searchParams }: PageProps<"/">) {
                 <option key={c.slug} value={c.slug}>{c.name}</option>
               ))}
             </select>
-            <button className="btn-primary">Search</button>
+            <label className="sr-only" htmlFor="age">Child&apos;s age</label>
+            <select id="age" name="age" className="input" defaultValue="">
+              <option value="">Child&apos;s age (any)</option>
+              {CHILD_AGES.map((a) => (
+                <option key={a} value={a}>Child is {formatAge(a)} yrs</option>
+              ))}
+            </select>
+            <button className="btn-primary col-span-2 sm:col-span-1">Search</button>
           </form>
 
           <div className="mt-4 flex flex-wrap gap-2 text-sm">

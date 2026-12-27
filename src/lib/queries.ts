@@ -93,7 +93,13 @@ export async function searchInstitutions(q: DirectoryQuery, pageSize = 12) {
     .where(where.length ? and(...where) : undefined)
     .limit(2000);
 
+  const admitsAge = (i: Institution) =>
+    q.age === undefined ||
+    i.ageMinYears === null ||
+    i.ageMaxYears === null ||
+    (i.ageMinYears <= q.age && q.age <= i.ageMaxYears);
   const matches = (i: Institution, skip?: "type" | "board" | "fee" | "verified") =>
+    admitsAge(i) &&
     (skip === "type" || !q.type || i.type === q.type) &&
     (skip === "board" || !q.board || i.boards.includes(q.board)) &&
     (skip === "fee" || !q.fee || i.feeBand === q.fee) &&

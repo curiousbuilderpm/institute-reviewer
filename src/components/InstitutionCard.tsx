@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { cityName, parameter } from "@/lib/constants";
+import { ageRangeLabel, cityName, parameter } from "@/lib/constants";
 import type { ListedInstitution } from "@/lib/queries";
 import { CompareToggle } from "./CompareToggle";
 import { SaveButton } from "./SaveButton";
@@ -29,7 +29,7 @@ export function InstitutionCard({
               {inst.name}
             </Link>
           </h3>
-          <MetaLine items={[`${inst.locality}, ${cityName(inst.city)}`, inst.boards.join(" / "), inst.gradesLabel]} />
+          <MetaLine items={[`${inst.locality}, ${cityName(inst.city)}`, inst.boards.join(" / "), inst.gradesLabel, ageRangeLabel(inst.ageMinYears, inst.ageMaxYears)]} />
         </div>
         <SaveButton institutionId={inst.id} initial={!!saved} />
       </div>

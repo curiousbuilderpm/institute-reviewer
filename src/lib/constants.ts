@@ -72,6 +72,22 @@ export function stageLabel(key: string): string {
 }
 
 /**
+ * Child's age choices for the directory filter (FB-001): half-years up to 6,
+ * where nursery admission hinges on months, then whole years.
+ * The chosen age lives only in the URL; it is never stored.
+ */
+export const CHILD_AGES = [1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5, 5.5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17] as const;
+
+export function formatAge(n: number): string {
+  return Number.isInteger(n) ? String(n) : n.toFixed(1);
+}
+
+export function ageRangeLabel(min: number | null | undefined, max: number | null | undefined): string | null {
+  if (min == null || max == null) return null;
+  return `Ages ${formatAge(min)}–${formatAge(max)}`;
+}
+
+/**
  * Selectable review parameters. `overall` is mandatory on every review;
  * every other parameter is opt-in for the reviewer and opt-in as a
  * ranking weight for the searcher.

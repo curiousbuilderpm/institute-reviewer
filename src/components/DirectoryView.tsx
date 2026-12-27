@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { getCurrentUser } from "@/lib/auth/session";
-import { BOARDS, CITIES, FEE_BANDS, INSTITUTION_TYPE_LABEL, INSTITUTION_TYPES, cityName, parameter } from "@/lib/constants";
+import { BOARDS, CHILD_AGES, CITIES, FEE_BANDS, INSTITUTION_TYPE_LABEL, INSTITUTION_TYPES, cityName, formatAge, parameter } from "@/lib/constants";
 import { getSavedIds, searchInstitutions } from "@/lib/queries";
 import type { DirectoryQuery } from "@/lib/validation";
 import { AutoSubmitSelect } from "./AutoSubmitSelect";
@@ -17,6 +17,7 @@ function qs(q: DirectoryQuery, patch: Record<string, string | undefined>) {
     type: q.type,
     board: q.board,
     fee: q.fee,
+    age: q.age !== undefined ? String(q.age) : undefined,
     verified: q.verified,
     params: q.params.join(",") || undefined,
     sort: q.sort,
@@ -31,7 +32,7 @@ export async function DirectoryView({ q, basePath = "/schools", heading }: { q: 
   const user = await getCurrentUser();
   const [res, saved] = await Promise.all([searchInstitutions(q), getSavedIds(user?.id)]);
   const selected = q.params.length ? q.params : ["overall"];
-  const activeFilters = [q.q && `“${q.q}”`, q.city && cityName(q.city), q.type && INSTITUTION_TYPE_LABEL[q.type], q.board, q.fee && FEE_BANDS.find((f) => f.key === q.fee)?.label, q.verified && "Verified only"].filter(Boolean);
+  const activeFilters = [q.q && `“${q.q}”`, q.city && cityName(q.city), q.type && INSTITUTION_TYPE_LABEL[q.type], q.board, q.fee && FEE_BANDS.find((f) => f.key === q.fee)?.label, q.age !== undefined && `Admits age ${formatAge(q.age)}`, q.verified && "Verified only"].filter(Boolean);
 
   return (
     <div>
@@ -40,28 +41,36 @@ export async function DirectoryView({ q, basePath = "/schools", heading }: { q: 
         {q.city && !heading ? ` in ${cityName(q.city)}` : ""}
       </h1>
 
-      <form action={basePath} className="mt-4 grid gap-2 sm:grid-cols-[2fr_1fr_1fr_1fr_1fr_auto]" role="search">
+      <form
+        action={basePath}
+        className={`mt-4 grid grid-cols-2 gap-2 ${basePath === "/schools" ? "lg:grid-cols-[2fr_repeat(5,minmax(0,1fr))_auto]" : "lg:grid-cols-[2fr_repeat(4,minmax(0,1fr))_auto]"}`}
+        role="search"
+      >
         {q.params.length > 0 && <input type="hidden" name="params" value={q.params.join(",")} />}
         {basePath !== "/schools" ? null : (
-          <AutoSubmitSelect name="city" defaultValue={q.city ?? ""} className="input sm:order-2" aria-label="City">
+          <AutoSubmitSelect name="city" defaultValue={q.city ?? ""} className="input lg:order-2" aria-label="City">
             <option value="">All cities</option>
             {CITIES.map((c) => <option key={c.slug} value={c.slug}>{c.name}</option>)}
           </AutoSubmitSelect>
         )}
-        <input name="q" defaultValue={q.q} placeholder="Name, locality or pincode" className="input sm:order-1" aria-label="Search" />
-        <AutoSubmitSelect name="type" defaultValue={q.type ?? ""} className="input sm:order-3" aria-label="Type">
+        <input name="q" defaultValue={q.q} placeholder="Name, locality or pincode" className="input col-span-2 lg:order-1 lg:col-span-1" aria-label="Search" />
+        <AutoSubmitSelect name="type" defaultValue={q.type ?? ""} className="input lg:order-3" aria-label="Type">
           <option value="">Nursery & school</option>
           {INSTITUTION_TYPES.map((t) => <option key={t} value={t}>{INSTITUTION_TYPE_LABEL[t]} ({res.facets.type[t]})</option>)}
         </AutoSubmitSelect>
-        <AutoSubmitSelect name="board" defaultValue={q.board ?? ""} className="input sm:order-4" aria-label="Board / curriculum">
+        <AutoSubmitSelect name="board" defaultValue={q.board ?? ""} className="input lg:order-4" aria-label="Board / curriculum">
           <option value="">Any board</option>
           {BOARDS.map((b) => <option key={b} value={b} disabled={!res.facets.board[b] && q.board !== b}>{b} ({res.facets.board[b]})</option>)}
         </AutoSubmitSelect>
-        <AutoSubmitSelect name="fee" defaultValue={q.fee ?? ""} className="input sm:order-5" aria-label="Annual fee">
+        <AutoSubmitSelect name="fee" defaultValue={q.fee ?? ""} className="input lg:order-5" aria-label="Annual fee">
           <option value="">Any fee</option>
           {FEE_BANDS.map((f) => <option key={f.key} value={f.key}>{f.label} ({res.facets.fee[f.key]})</option>)}
         </AutoSubmitSelect>
-        <button className="btn-primary sm:order-6">Apply</button>
+        <AutoSubmitSelect name="age" defaultValue={q.age !== undefined ? String(q.age) : ""} className="input lg:order-6" aria-label="Child's age">
+          <option value="">Child&apos;s age: any</option>
+          {CHILD_AGES.map((a) => <option key={a} value={a}>Child is {formatAge(a)} yrs</option>)}
+        </AutoSubmitSelect>
+        <button className="btn-primary lg:order-7">Apply</button>
       </form>
 
       <div className="mt-3 flex flex-wrap items-center gap-2 text-sm">
