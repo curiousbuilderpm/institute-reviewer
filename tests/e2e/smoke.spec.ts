@@ -42,3 +42,23 @@ test("private pages require sign-in", async ({ page }) => {
   await page.goto("/admin");
   await expect(page).toHaveURL(/\/login\?next=%2Fadmin/);
 });
+
+test("Shiksha Guild: a guest can post without signing in, and ads link to ratings", async ({ page }) => {
+  await page.goto("/shiksha-guild");
+  await expect(page.getByRole("heading", { name: "Shiksha Guild feed" })).toBeAttached();
+  const title = `Smoke discussion ${Date.now()}`;
+  await page.getByRole("button", { name: /Start a post/ }).click();
+  await page.getByLabel("Post as").fill("Smoke Tester");
+  await page.getByLabel("Title").fill(title);
+  await page.getByLabel("Details").fill("Does anyone run a weekend quiz club? Ping 98765 43210");
+  await page.getByRole("button", { name: "Post", exact: true }).click();
+  await expect(page.getByRole("status").filter({ hasText: /Posted/ })).toBeVisible();
+  const post = page.locator("article", { has: page.getByRole("heading", { name: title }) });
+  await expect(post).toBeVisible();
+  await expect(post).toContainText("[phone removed]");
+
+  await page.goto("/shiksha-guild/market");
+  const ad = page.locator("article").first();
+  await expect(ad).toContainText("Promoted · Institute Ad");
+  await expect(ad.getByRole("link", { name: /Ratings & reviews/ })).toHaveAttribute("href", /^\/schools\//);
+});

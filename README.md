@@ -4,6 +4,8 @@ Glassdoor-style reviews for **nurseries and K-12 schools** across Bengaluru, Mum
 Parents verify by phone OTP, review anonymously, and choose which of 8 parameters to rate.
 Searchers pick the parameters they care about and the ranking re-weights to match.
 
+**Shiksha Guild** (`/shiksha-guild`, v1.2.0) is a LinkedIn-style community tab for students, teachers, parents and institutes: jobs, tuition, institute announcements, clubs and celebrations, each linked back to the ratings. Open access, no sign-up needed.
+
 > Design, ERD, API contract, compliance notes and the decision log are in **[ARCHITECTURE.md](ARCHITECTURE.md)**.
 > User feedback and iteration history: **[feedback/](feedback/README.md)** → **[CHANGELOG.md](CHANGELOG.md)**.
 
@@ -11,7 +13,7 @@ Searchers pick the parameters they care about and the ranking re-weights to matc
 
 ```bash
 npm install
-npm run db:seed     # embedded Postgres (PGlite) in ./.data, 28 demo institutions, ~240 reviews
+npm run db:seed     # embedded Postgres (PGlite) in ./.data, 28 demo institutions, ~240 reviews, 27 Guild posts
 npm run dev         # http://localhost:3000
 ```
 
@@ -22,7 +24,7 @@ npm run dev         # http://localhost:3000
 | `98765 00000` | Parent with a pending review and a saved shortlist |
 | any other Indian mobile | New parent |
 
-All institutions and reviews in the seed are **fictional** and marked `is_demo`.
+All institutions, reviews and Guild posts in the seed are **fictional**; institutions are marked `is_demo`.
 
 ## Scripts
 

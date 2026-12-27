@@ -5,6 +5,20 @@ Format: `vMAJOR.MINOR.PATCH`. MINOR goes up once per feedback iteration; PATCH i
 
 ## [Unreleased]
 
+## [v1.2.0] — 2026-12-27
+
+New requirement [REQ-001 / #6](https://github.com/curiousbuilderpm/institute-reviewer/issues/6): **Shiksha Guild**, a LinkedIn-style network for students, teachers, parents and institutes, as a new tab.
+
+- **Shiksha Guild tab** (`/shiksha-guild`) in the header and the mobile tab bar, with a 3-column layout: profile and sections, the page, and a spotlight of active institutes, upcoming events and celebrations.
+- **Open access:** browse, post, comment, react, save and join clubs with no sign-up. Optional self-declared labels: Teacher, Parent, Student, Staff, Institute.
+- **Six post types** with type-specific fields: Job, Tuition, Institute Ad, Celebration, Club Update, Discussion. Tags, an optional link, school/institute reference, city.
+- **Sub-views:** Feed, Jobs & Tuition board (subject and mode filters), Institute Market (every post labelled "Promoted · Institute Ad"), Clubs & Networking (Gaming, Hobby, Book, Inter-School Networking), Celebrations, Saved, profiles with a Future LinkedIn Bridge section.
+- **Filters and sorts:** keyword, city, type; Recent, Most engaged, Jobs & Tuition, Celebrations.
+- **Engagement:** 4 reactions, comments with replies, save, share/copy link, report.
+- **Ratings cross-links:** entity cards on posts link to the ratings page; institution pages show an "On Shiksha Guild" box.
+- **Safety:** contact details removed from free text, allegation/profanity terms held for a moderator, 3 reports auto-hide, rate limits, no DMs, new **Shiksha Guild** moderation tab.
+- Privacy notice, data export and sitemap updated. Migration `0003_shiksha_guild` (additive, 8 tables). No new environment variables.
+
 ## [v1.1.0] — 2026-12-27
 
 Feedback round 1 ([R01](feedback/rounds/2026-12-27-r01.md)). Every item is a GitHub issue with the full spec and acceptance criteria.

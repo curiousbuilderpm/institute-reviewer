@@ -278,3 +278,94 @@ Demo logins (the OTP appears on screen while `OTP_PROVIDER=console`): **Admin** 
 | 2026-12-27 | Fictional seed data only | Defamation | Product | Never |
 | 2026-12-27 | v1.1.0: child's age is a URL filter only, never stored | DPDP: no child data processed for a search | Product | A parent account feature that needs it, with consent |
 | 2026-12-27 | v1.1.0: category feedback by keyword lexicon, plus parent-tagged topic comments (FB-004 + FB-005 shipped together) | Transparent and testable; topic comments give exact data for new reviews | Product | Snippet precision below ~80% in round 2 |
+| 2026-12-27 | v1.2.0: Shiksha Guild is open access. No sign-in, role check or age gate to browse, post, comment or list (REQ-001, #6) | Requirement: zero friction for the whole school community in V1 | Product | Abuse volume above moderator capacity, or legal advice on DPDP §9 for students. Then: sign-in to post, verified-parent consent for under-18s |
+| 2026-12-27 | v1.2.0: Guild safety without gates. Post-moderation (publish first), but allegation/profanity terms hold a post for a moderator; 3 reports auto-hide; contact details only in the listing field; no DMs | Keeps open access while stopping the worst cases (defamation, doxxing, grooming via DMs) | Product | Report rate per 100 posts above 2%, or any child-safety incident |
+| 2026-12-27 | v1.2.0: Guild identity is a separate `guild_profiles` table, guest profiles keyed by an httpOnly cookie hash | Reuses `users` for signed-in members without forcing sign-up; reviews stay anonymous and unlinked to Guild posts | Eng | Guest → account merge becomes a top request |
+| 2026-12-27 | v1.2.0: institute ads must link an institution and are always labelled "Promoted · Institute Ad" | Parents see the independent ratings next to any ad; no undisclosed promotion | Product | Never weaken; paid placement would need its own labelling review |
+
+
+---
+
+## 15. Shiksha Guild (v1.2.0, REQ-001, [#6](https://github.com/curiousbuilderpm/institute-reviewer/issues/6))
+
+**Why.** Shala answers "which school?". Everything else the school community needs, such as teaching jobs, tuition, admissions news, clubs and shout-outs, lives in WhatsApp groups that are unsearchable and lose the ratings context. Shiksha Guild is a LinkedIn-style network for students, teachers, parents and institutes, inside the same app, where every institution mention links back to its parent ratings.
+
+**North-star metric:** *weekly contributing members*, the number of distinct Guild profiles that post or comment in a week. **There is no baseline yet** (the seed has 15 fictional profiles). Measure it from launch week with the query below. Guard-rail metric: reports per 100 posts (target under 2%).
+
+### Routes (all under `/shiksha-guild`, sharing the app header, footer and theme)
+
+| Route | What it shows |
+|---|---|
+| `/` | Feed: composer, search (keyword + city), type chips, sort Recent / Most engaged / Jobs & Tuition / Celebrations, `?institution=slug` filter |
+| `/jobs` | Jobs & Tuition board: job/tuition chips, subject and mode (online / in person / hybrid) filters |
+| `/market` | Institute Market: institute ads only, each labelled **Promoted · Institute Ad** with a ratings entity card |
+| `/clubs`, `/clubs/[slug]` | Gaming Club, Hobby Club, Book Club, Inter-School Networking: join/leave, members, club feed; Future LinkedIn Bridge teaser |
+| `/celebrations` | Results, olympiads, cultural events, teacher spotlights |
+| `/posts/[id]` | Full post, comments with one level of replies |
+| `/people/[id]` | Profile: headline, self-declared label, institute card, clubs, job/tuition tags, Future LinkedIn Bridge, recent posts. **noindex** |
+| `/profile` | Edit your Guild profile (creates a guest profile if needed) |
+| `/saved` | Your bookmarks (noindex) |
+
+Layout: three columns on desktop (profile + section nav + clubs │ page │ spotlight: active institutes with ratings, upcoming institute events, recent celebrations). On phones the section nav becomes a scrolling tab strip, the spotlight drops below the page, and the bottom tab bar gains a **Guild** tab. The centre column uses container queries (`@container`), so forms reflow by column width, not viewport width.
+
+Cross-links: every post that names an institution shows an entity card with type, verification, locality, Bayesian rating and "Ratings & reviews →". The institution page shows an **On Shiksha Guild** box with its latest 3 posts and "See all → `/shiksha-guild?institution=slug`".
+
+### Data model (migration `0003_shiksha_guild`, additive: no existing table changes)
+
+```
+users ──1:0..1── guild_profiles (user_id unique │ guest_key_hash unique; one must be set)
+                    ├─< guild_posts >── institutions (set null)   ──> guild_clubs (set null)
+                    │      ├─< guild_comments (parent_id → self, one reply level)
+                    │      ├─< guild_reactions  PK(post_id, profile_id), type like|celebrate|insightful|support
+                    │      ├─< guild_bookmarks  PK(post_id, profile_id)
+                    │      └─< guild_reports    (exactly one of post_id / comment_id)
+                    └─< guild_club_members >── guild_clubs (slug PK, category hobby|gaming|book|networking)
+```
+
+| Table | Notes |
+|---|---|
+| `guild_profiles` | `display_name` CHECK 2–60 · `persona_tag` enum teacher/parent/student/staff/institute, optional and self-declared · `headline`, `city`, `institution_id`, `bridge_notes` (Future LinkedIn Bridge). Deleting the user cascades to the profile and all its content. |
+| `guild_posts` | `post_type` enum job/tuition/institute_ad/celebration/club_update/discussion · title CHECK 3–140 · body CHECK 1–3000 · `tags text[]` (max 5) · `link_url` http(s) only · `metadata jsonb` validated per type (job: role, employment, subjects, experience, salary, contact; tuition: offering/seeking, subjects, grades, mode, fee, contact; ad: event date, button text, contact; celebration: kind) · `status` published/flagged/hidden · `report_count` · `auto_flags` |
+| `institutions` | Unchanged. The Guild references it by FK, so `coaching_institute` and `college` (V2) work with no Guild changes. |
+
+### Write API (`src/lib/actions/guild.ts`)
+
+Same contract as §5: zod-validated input, typed `{ ok, error, field }` results, never throws to the client. `createGuildPost`, `addGuildComment`, `toggleGuildReaction`, `toggleGuildBookmark`, `toggleGuildClub`, `updateGuildProfile`, `reportGuildContent`. Staff action: `moderateGuildContent` (publish / hide, idempotent, audited).
+
+| Limit (per 24 h) | Per identity | Per network |
+|---|---|---|
+| Posts | 10 | 30 |
+| Comments | 60 | 200 |
+| Reactions / saves / joins | 400 | 1500 |
+| Reports | n/a | 20 |
+
+### Safety without gates
+
+Open access is a requirement, so safety comes from what content can contain and how fast it can be removed, not from who can post:
+
+1. **Contact details:** phone numbers and emails in titles, bodies, comments and profiles are replaced with `[phone removed]` / `[email removed]`. Listings have a separate, labelled contact field.
+2. **Held posts:** profanity or allegation terms (fraud, abuse, bribe, capitation…) hold a post or comment as `flagged`: only its author sees it, with a notice, until a moderator publishes or hides it. Naming a person is allowed (teacher spotlights), unlike in reviews.
+3. **Reports:** anyone can report; 3 reports hide the item until a moderator decides. Reports never delete.
+4. **No direct messages** in V1, the main grooming vector on youth networks.
+5. **Guest identity:** cookie `shala_guild` (httpOnly, 1 year) set only on the first write; only its SHA-256 is stored. Browsing sets nothing.
+6. **SEO:** profiles and saved lists are `noindex`; posts are indexable.
+7. Moderation console: **Shiksha Guild** tab lists held and reported posts and comments with auto-flags and report reasons.
+
+### Measurement
+
+| Metric | Query / source |
+|---|---|
+| **North star:** weekly contributing members | `SELECT count(DISTINCT author_id) FROM (SELECT author_id, created_at FROM guild_posts UNION ALL SELECT author_id, created_at FROM guild_comments) x WHERE created_at > now() - interval '7 days'` |
+| Listings per week (jobs + tuition) | `guild_posts` where `post_type IN ('job','tuition')` |
+| Report rate (guard rail) | `guild_reports` per 100 `guild_posts`, and % upheld |
+| Held-post rate | `guild_posts.status = 'flagged'` / all posts |
+| Ad → ratings click-through | **Not instrumented.** Needs opt-in analytics events on the entity card link. |
+
+### Follow-ups (not in v1.2.0)
+
+- **Parental consent for students (DPDP §9).** Open access lets under-18s post. Decide before any marketing aimed at students: either verifiable parental consent or a "students browse only" rule. This is the main open risk.
+- Media upload (links only today), with image moderation.
+- Guest → account merge when a guest later signs in.
+- Verified institute badges on Guild profiles (reuse `verification_status` claim flow).
+- Real LinkedIn export / OAuth for the Future LinkedIn Bridge.
+- Feed scale path: materialised post stats and keyset pagination (the feed currently ranks the newest 400 candidates in memory).
