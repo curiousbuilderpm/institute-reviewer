@@ -1,10 +1,11 @@
 "use server";
 
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { getDb } from "@/db/client";
-import { institutionReplies, reports, reviews } from "@/db/schema";
+import { guildComments, guildPosts, guildReports, institutionReplies, reports, reviews } from "@/db/schema";
+import { GUILD_PATH } from "@/lib/guild/constants";
 import { audit } from "@/lib/audit";
 import { requireStaff } from "@/lib/auth/session";
 
@@ -62,4 +63,36 @@ export async function moderateReply(form: FormData) {
   await db.update(institutionReplies).set({ status: v.decision, moderatedAt: new Date() }).where(eq(institutionReplies.id, v.id));
   await audit(staff.id, `reply.${v.decision}`, "institution_reply", v.id);
   revalidatePath("/admin");
+}
+
+const guildDecision = z.object({
+  kind: z.enum(["post", "comment"]),
+  id: z.string().uuid(),
+  decision: z.enum(["publish", "hide"]),
+});
+
+/**
+ * Shiksha Guild moderation. Publish = clear the hold and dismiss open reports
+ * (resets the report counter so it shows again). Hide = keep it from everyone,
+ * uphold the reports. Nothing is deleted (hidden content is kept for appeals),
+ * and the audit log keeps the decision. Idempotent.
+ */
+export async function moderateGuildContent(form: FormData) {
+  const staff = await requireStaff();
+  const v = guildDecision.parse({ kind: form.get("kind"), id: form.get("id"), decision: form.get("decision") });
+  const db = await getDb();
+  const status = v.decision === "publish" ? "published" : "hidden";
+  const table = v.kind === "post" ? guildPosts : guildComments;
+  await db
+    .update(table)
+    .set(v.decision === "publish" ? { status, reportCount: 0 } : { status })
+    .where(eq(table.id, v.id));
+  const target = v.kind === "post" ? guildReports.postId : guildReports.commentId;
+  await db
+    .update(guildReports)
+    .set({ status: v.decision === "publish" ? "dismissed" : "upheld" })
+    .where(and(eq(target, v.id), eq(guildReports.status, "open")));
+  await audit(staff.id, `guild.${v.kind}.${v.decision}`, `guild_${v.kind}`, v.id);
+  revalidatePath("/admin");
+  revalidatePath(GUILD_PATH, "layout");
 }

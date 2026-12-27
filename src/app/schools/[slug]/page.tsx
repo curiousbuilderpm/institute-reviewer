@@ -2,11 +2,13 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AtAGlance } from "@/components/AtAGlance";
+import { OnGuildBox } from "@/components/guild/OnGuildBox";
 import { ReviewCard } from "@/components/ReviewCard";
 import { SaveButton } from "@/components/SaveButton";
 import { Breadcrumbs, EmptyState, ParamBar, ScoreLegend, Stars, TypeBadge, VerificationBadge, feeNote } from "@/components/ui";
 import { getCurrentUser } from "@/lib/auth/session";
 import { DETAIL_PARAMETERS, MIN_RESPONSES_TO_SHOW, SITE, STAGES, cityName, parameter } from "@/lib/constants";
+import { getInstitutionGuildPosts } from "@/lib/guild/queries";
 import { getAggregates, getApprovedReviews, getInstitutionBySlug, getSavedIds } from "@/lib/queries";
 import { countThemes, isShowable } from "@/lib/scoring";
 import { topicView } from "@/lib/snippets";
@@ -38,11 +40,12 @@ export default async function InstitutionPage({ params, searchParams }: PageProp
   const aboutRaw = firstParam(sp.about);
   const about = DETAIL_PARAMETERS.some((p) => p.key === aboutRaw) ? aboutRaw : undefined;
   const user = await getCurrentUser();
-  const [aggMap, feed, allApproved, saved] = await Promise.all([
+  const [aggMap, feed, allApproved, saved, guild] = await Promise.all([
     getAggregates([inst.id]),
     getApprovedReviews(inst.id, { stage, board }),
     getApprovedReviews(inst.id, {}),
     getSavedIds(user?.id),
+    getInstitutionGuildPosts(inst.id, 3),
   ]);
   const agg = aggMap.get(inst.id)!;
   const overall = agg.params.overall;
@@ -150,6 +153,7 @@ export default async function InstitutionPage({ params, searchParams }: PageProp
             </section>
           )}
           <Link href={`/compare?s=${inst.slug}`} className="btn-secondary w-full">Compare with others</Link>
+          <OnGuildBox slug={inst.slug} name={inst.name} posts={guild.posts} total={guild.total} />
         </aside>
 
         <section aria-labelledby="reviews-h" className="min-w-0">

@@ -35,8 +35,17 @@ export default function PrivacyPage() {
         <li><strong>Nomination</strong> — you may nominate someone to exercise these rights on your behalf.</li>
       </ul>
 
+      <h2 id="shiksha-guild">Shiksha Guild</h2>
+      <ul>
+        <li><strong>Open access</strong> — you can browse, post, comment, react and join clubs without signing up. Everything you post on the Guild, and your Guild profile, is <strong>public</strong>.</li>
+        <li><strong>Guest identity</strong> — if you post without signing in, we set one essential cookie (<code>shala_guild</code>) so you can edit and see your own posts. We store only a one-way hash of it. It is set when you first post or react, never when you only browse.</li>
+        <li><strong>Labels are self-declared</strong> — “Teacher”, “Parent”, “Student”, “Staff” and “Institute” are chosen by the poster and not verified.</li>
+        <li><strong>Contact details</strong> — phone numbers and emails typed into posts, comments or profiles are removed automatically. Job and tuition listings have a separate contact field that is shown as written.</li>
+        <li><strong>Signed-in members</strong> — your Guild profile is linked to your account, included in your data download, and deleted with your account.</li>
+      </ul>
+
       <h2>Children&apos;s data</h2>
-      <p>Shala is for parents and guardians aged 18+. We do not knowingly collect data about children; reviews must not name or identify a child, and our checks remove such details.</p>
+      <p>Reviews are written by parents and guardians aged 18+ and must not name or identify a child; our checks remove such details. Shiksha Guild is open to students too: students should share achievements, not personal details, and should not post photos of other children without consent. Posts that expose a child are removed when reported.</p>
 
       <h2>Retention</h2>
       <p>Account data is kept while your account is active. One-time codes expire in 10 minutes. On deletion we erase your account and reviews immediately and keep only a record that a deletion request was completed.</p>

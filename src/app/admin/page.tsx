@@ -3,10 +3,11 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { EmptyState, Stars } from "@/components/ui";
 import { getDb } from "@/db/client";
-import { institutionReplies, institutions, reports, reviewRatings, reviews, users } from "@/db/schema";
-import { moderateReply, moderateReview, resolveReport } from "@/lib/actions/admin";
+import { guildComments, guildPosts, guildReports, institutionReplies, institutions, reports, reviewRatings, reviews, users } from "@/db/schema";
+import { moderateGuildContent, moderateReply, moderateReview, resolveReport } from "@/lib/actions/admin";
 import { requireStaff } from "@/lib/auth/session";
 import { REPORT_REASONS, cityName, parameter, stageLabel } from "@/lib/constants";
+import { GUILD_PATH, postType } from "@/lib/guild/constants";
 import { firstParam } from "@/lib/validation";
 
 export const dynamic = "force-dynamic";
@@ -16,6 +17,7 @@ const TABS = [
   { key: "queue", label: "Review queue" },
   { key: "reports", label: "Reports & disputes" },
   { key: "replies", label: "School replies" },
+  { key: "guild", label: "Shiksha Guild" },
   { key: "recent", label: "Recent decisions" },
 ] as const;
 
@@ -35,6 +37,11 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
     .from(institutionReplies)
     .where(eq(institutionReplies.status, "pending"));
 
+  const [{ guildOpen }] = await db
+    .select({ guildOpen: sql<number>`count(*)::int` })
+    .from(guildPosts)
+    .where(sql`${guildPosts.status} = 'flagged' or (${guildPosts.status} = 'published' and ${guildPosts.reportCount} > 0)`);
+
   return (
     <div className="container-page space-y-5 py-6">
       <div className="flex flex-wrap items-end justify-between gap-2">
@@ -44,12 +51,13 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-6">
         {[
           ["Flagged", c.flagged ?? 0, "text-orange-700"],
           ["Pending", c.pending ?? 0, "text-amber-700"],
           ["Open reports", openReports, "text-red-700"],
           ["Replies to check", pendingReplies, "text-sky-700"],
+          ["Guild posts to check", guildOpen, "text-indigo-700"],
           ["Published", c.approved ?? 0, "text-brand-700"],
         ].map(([l, n, cls]) => (
           <div key={l as string} className="card p-4">
@@ -70,6 +78,7 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
       {tab === "queue" && <Queue />}
       {tab === "reports" && <Reports />}
       {tab === "replies" && <Replies />}
+      {tab === "guild" && <GuildQueue />}
       {tab === "recent" && <Recent />}
     </div>
   );
@@ -238,6 +247,63 @@ async function Recent() {
           <span className="min-w-0 truncate"><strong>{name}</strong> — {r.title}</span>
           <span className={`badge ${r.status === "approved" ? "bg-brand-100 text-brand-800" : "bg-red-100 text-red-800"}`}>{r.status}</span>
         </div>
+      ))}
+    </div>
+  );
+}
+
+/** Shiksha Guild: held posts/comments (auto-checks) and anything with open reports. */
+async function GuildQueue() {
+  const db = await getDb();
+  const needs = (t: typeof guildPosts | typeof guildComments) =>
+    sql`${t.status} = 'flagged' or (${t.status} = 'published' and ${t.reportCount} > 0)`;
+  const [posts, comments, openReports] = await Promise.all([
+    db.select().from(guildPosts).where(needs(guildPosts)).orderBy(desc(guildPosts.reportCount), asc(guildPosts.createdAt)).limit(30),
+    db.select().from(guildComments).where(needs(guildComments)).orderBy(desc(guildComments.reportCount), asc(guildComments.createdAt)).limit(30),
+    db.select().from(guildReports).where(eq(guildReports.status, "open")).orderBy(asc(guildReports.createdAt)).limit(300),
+  ]);
+  if (!posts.length && !comments.length) return <EmptyState title="Nothing to check on Shiksha Guild">Held posts and reported content appear here.</EmptyState>;
+  const reasonsFor = (key: "postId" | "commentId", id: string) =>
+    openReports.filter((r) => r[key] === id).map((r) => ({ label: REPORT_REASONS.find((x) => x.key === r.reason)?.label ?? r.reason, details: r.details }));
+  const Item = ({ kind, id, status, reportCount, flags, title, body, author, href }: {
+    kind: "post" | "comment"; id: string; status: string; reportCount: number;
+    flags: { pii: string[]; profanity: string[]; risk: string[] } | null; title: string; body: string; author: string; href: string;
+  }) => {
+    const f = flags ?? { pii: [], profanity: [], risk: [] };
+    const all = [...f.profanity.map((x) => `Profanity: ${x}`), ...f.risk.map((x) => `Risk: ${x}`), ...f.pii.map((x) => `PII removed: ${x}`)];
+    const reasons = reasonsFor(kind === "post" ? "postId" : "commentId", id);
+    return (
+      <article className={`card p-4 sm:p-5 ${status === "flagged" ? "border-orange-300" : ""}`}>
+        <div className="flex flex-wrap items-center gap-2 text-sm">
+          <span className="badge bg-indigo-50 text-indigo-800">{kind}</span>
+          <span className={`badge ${status === "flagged" ? "bg-orange-100 text-orange-900" : "bg-canvas text-ink"}`}>{status === "flagged" ? "held by auto-checks" : "published"}</span>
+          {reportCount > 0 && <span className="badge bg-red-50 text-red-800">{reportCount} report{reportCount > 1 ? "s" : ""}{reportCount >= 3 ? " · auto-hidden" : ""}</span>}
+          <span className="text-muted">by {author}</span>
+        </div>
+        {all.length > 0 && <ul className="mt-2 flex flex-wrap gap-1.5">{all.map((x) => <li key={x} className="badge bg-orange-50 text-orange-900">⚠ {x}</li>)}</ul>}
+        <h3 className="mt-2 font-semibold"><Link href={href} className="hover:text-brand-700">{title}</Link></h3>
+        <p className="mt-1 text-sm whitespace-pre-line text-ink/90">{body}</p>
+        {reasons.length > 0 && (
+          <ul className="mt-2 space-y-1 text-xs text-muted">{reasons.map((r, i) => <li key={i}>Report: <strong>{r.label}</strong>{r.details ? ` — “${r.details}”` : ""}</li>)}</ul>
+        )}
+        <form action={moderateGuildContent} className="mt-3 flex gap-2 border-t border-line pt-3">
+          <input type="hidden" name="kind" value={kind} />
+          <input type="hidden" name="id" value={id} />
+          <button name="decision" value="publish" className="btn-primary py-2">Publish / keep</button>
+          <button name="decision" value="hide" className="btn-secondary py-2 text-red-700">Hide</button>
+        </form>
+      </article>
+    );
+  };
+  return (
+    <div className="space-y-4">
+      {posts.map((p) => (
+        <Item key={p.id} kind="post" id={p.id} status={p.status} reportCount={p.reportCount} flags={p.autoFlags}
+          title={`${postType(p.postType)?.icon ?? ""} ${p.title}`} body={p.body} author={p.authorDisplayName} href={`${GUILD_PATH}/posts/${p.id}`} />
+      ))}
+      {comments.map((c) => (
+        <Item key={c.id} kind="comment" id={c.id} status={c.status} reportCount={c.reportCount} flags={null}
+          title="Comment" body={c.body} author={c.authorDisplayName} href={`${GUILD_PATH}/posts/${c.postId}#comments`} />
       ))}
     </div>
   );
