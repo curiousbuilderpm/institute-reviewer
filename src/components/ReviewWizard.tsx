@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState, useSyncExternalStore, useTransition } from "react";
 import { submitReview } from "@/lib/actions/reviews";
-import { BOARDS, CITIES, DETAIL_PARAMETERS, STAGES, cityName } from "@/lib/constants";
+import { BOARDS, CITIES, DETAIL_PARAMETERS, SCORE_LEGEND, STAGES, cityName } from "@/lib/constants";
+import { ScaleAnchors } from "./ui";
 
 type Opt = { id: string; name: string; slug: string; city: string; locality: string; type: string; boards: string[] };
 
@@ -234,6 +235,7 @@ function Wizard({ options, presetSlug, signedIn, userCity }: { options: Opt[]; p
             <div>
               <h2 className="text-lg font-semibold">Rate what you actually know about</h2>
               <p className="text-sm text-muted">Optional. Pick any parameters you have first-hand experience of — skip the rest. Honest gaps are better than guesses.</p>
+              <p className="mt-1 text-xs text-muted">{SCORE_LEGEND} For Fee fairness, rate how fair and predictable the fees are, not whether they are high or low.</p>
             </div>
             <div className="flex flex-wrap gap-2">
               {DETAIL_PARAMETERS.map((p) => {
@@ -249,10 +251,11 @@ function Wizard({ options, presetSlug, signedIn, userCity }: { options: Opt[]; p
               {DETAIL_PARAMETERS.filter((p) => d.params.includes(p.key)).map((p) => (
                 <div key={p.key} className="flex flex-col gap-2 rounded-xl border border-line p-3 sm:flex-row sm:items-center sm:justify-between">
                   <div>
-                    <p className="text-sm font-semibold">{p.label}</p>
+                    <p className="text-sm font-semibold">{p.short}</p>
                     <p className="text-xs text-muted">{p.description}</p>
+                    <ScaleAnchors paramKey={p.key} className="mt-1 text-ink/70" />
                   </div>
-                  <StarInput value={d.ratings[p.key] ?? 0} onChange={(v) => set("ratings", { ...d.ratings, [p.key]: v })} label={p.label} />
+                  <StarInput value={d.ratings[p.key] ?? 0} onChange={(v) => set("ratings", { ...d.ratings, [p.key]: v })} label={p.short} />
                 </div>
               ))}
             </div>

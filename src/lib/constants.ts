@@ -91,6 +91,10 @@ export function ageRangeLabel(min: number | null | undefined, max: number | null
  * Selectable review parameters. `overall` is mandatory on every review;
  * every other parameter is opt-in for the reviewer and opt-in as a
  * ranking weight for the searcher.
+ *
+ * Every score is parent SATISFACTION on a 1–5 scale: higher is always better
+ * (FB-003). `short` labels are worded so they cannot be read as an amount
+ * ("Fee fairness", not "Fees"), and `low` / `high` say what 1★ and 5★ mean.
  */
 export const PARAMETERS = [
   {
@@ -98,65 +102,86 @@ export const PARAMETERS = [
     label: "Overall",
     short: "Overall",
     description: "Your overall experience and whether you'd recommend it.",
+    low: "Would not choose it again",
+    high: "Would happily choose it again",
     appliesTo: ["nursery", "school"],
   },
   {
     key: "academics",
-    label: "Curriculum quality & academics",
-    short: "Academics",
+    label: "Teaching quality & curriculum",
+    short: "Teaching quality",
     description: "Teaching quality, curriculum delivery, homework load, learning outcomes.",
+    low: "Weak teaching, little real learning",
+    high: "Engaging teaching, child clearly learning",
     appliesTo: ["nursery", "school"],
   },
   {
     key: "admissions",
-    label: "Admissions & waitlist transparency",
-    short: "Admissions",
+    label: "Admission fairness & waitlist transparency",
+    short: "Admission fairness",
     description: "Clear criteria, fair waitlist, no donation/capitation pressure.",
+    low: "Opaque criteria, donation pressure",
+    high: "Clear criteria, fair waitlist, no donations",
     appliesTo: ["nursery", "school"],
   },
   {
     key: "staff",
-    label: "Teacher-to-child ratio & staff stability",
-    short: "Staff",
+    label: "Staff stability & teacher-to-child ratio",
+    short: "Staff stability",
     description: "Class sizes, assistant teachers, how often teachers change mid-year.",
+    low: "Large classes, teachers keep changing",
+    high: "Small classes, same teachers all year",
     appliesTo: ["nursery", "school"],
   },
   {
     key: "inclusion",
-    label: "Inclusion / SEN support",
-    short: "Inclusion",
+    label: "SEN support & inclusion",
+    short: "SEN support",
     description: "Support for special educational needs, shadow teachers, counsellors.",
+    low: "Little or no support for special needs",
+    high: "Trained staff and real accommodations",
     appliesTo: ["nursery", "school"],
   },
   {
     key: "transport",
-    label: "Transport & GPS safety",
-    short: "Transport",
+    label: "Transport safety & GPS tracking",
+    short: "Transport safety",
     description: "Bus availability, GPS tracking, attendants, pickup/drop protocols.",
+    low: "Unreliable, no tracking or attendant",
+    high: "GPS-tracked, attendant on board, on time",
     appliesTo: ["nursery", "school"],
   },
   {
     key: "fees",
-    label: "Fee structure, hikes & hidden charges",
-    short: "Fees",
-    description: "Predictable annual hikes, itemised fees, no surprise charges.",
+    label: "Fee fairness: hikes & hidden charges",
+    short: "Fee fairness",
+    description: "Predictable annual hikes, itemised fees, no surprise charges. Rates fairness, not price.",
+    low: "Frequent hikes, hidden charges",
+    high: "Predictable, itemised, good value",
     appliesTo: ["nursery", "school"],
   },
   {
     key: "safety",
-    label: "Hygiene, campus safety & CCTV/access",
-    short: "Safety",
+    label: "Safety & hygiene: campus, CCTV, access",
+    short: "Safety & hygiene",
     description: "Cleanliness, washrooms, CCTV, visitor access control, medical room.",
+    low: "Unclean, weak access control",
+    high: "Clean, CCTV, strict visitor control",
     appliesTo: ["nursery", "school"],
   },
   {
     key: "responsiveness",
-    label: "Accreditation & PTM responsiveness",
-    short: "Responsiveness",
+    label: "School responsiveness: PTMs & accreditation",
+    short: "School responsiveness",
     description: "Inspection/accreditation status, PTM quality, response to parent concerns.",
+    low: "Concerns ignored, PTMs a formality",
+    high: "Quick replies, useful PTMs",
     appliesTo: ["nursery", "school"],
   },
 ] as const;
+
+/** One legend wherever scores appear (FB-003). */
+export const SCORE_LEGEND = "Scores are parent satisfaction, 1–5. Higher is always better.";
 
 export type ParameterKey = (typeof PARAMETERS)[number]["key"];
 export const PARAMETER_KEYS = PARAMETERS.map((p) => p.key) as [ParameterKey, ...ParameterKey[]];

@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { AtAGlance } from "@/components/AtAGlance";
 import { ReviewCard } from "@/components/ReviewCard";
 import { SaveButton } from "@/components/SaveButton";
-import { Breadcrumbs, EmptyState, ParamBar, Stars, TypeBadge, VerificationBadge } from "@/components/ui";
+import { Breadcrumbs, EmptyState, ParamBar, ScoreLegend, Stars, TypeBadge, VerificationBadge, feeNote } from "@/components/ui";
 import { getCurrentUser } from "@/lib/auth/session";
 import { DETAIL_PARAMETERS, MIN_RESPONSES_TO_SHOW, SITE, STAGES, cityName } from "@/lib/constants";
 import { getAggregates, getApprovedReviews, getInstitutionBySlug, getSavedIds } from "@/lib/queries";
@@ -97,8 +97,9 @@ export default async function InstitutionPage({ params, searchParams }: PageProp
             ) : (
               <p className="text-sm text-muted">No approved reviews yet.</p>
             )}
-            <div className="mt-5 space-y-3">
-              {shown.map((p) => <ParamBar key={p.key} label={p.label} agg={agg.params[p.key]} />)}
+            <ScoreLegend className="mt-4" />
+            <div className="mt-3 space-y-3">
+              {shown.map((p) => <ParamBar key={p.key} paramKey={p.key} agg={agg.params[p.key]} note={feeNote(p.key, inst.feeBand)} />)}
             </div>
             {hidden.length > 0 && (
               <details className="mt-4 text-sm">
@@ -106,7 +107,7 @@ export default async function InstitutionPage({ params, searchParams }: PageProp
                   {hidden.length} parameter{hidden.length > 1 ? "s" : ""} need more ratings (min {MIN_RESPONSES_TO_SHOW})
                 </summary>
                 <div className="mt-3 space-y-3">
-                  {hidden.map((p) => <ParamBar key={p.key} label={p.label} agg={agg.params[p.key]} />)}
+                  {hidden.map((p) => <ParamBar key={p.key} paramKey={p.key} agg={agg.params[p.key]} note={feeNote(p.key, inst.feeBand)} />)}
                 </div>
               </details>
             )}

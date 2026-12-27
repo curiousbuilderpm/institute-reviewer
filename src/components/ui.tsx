@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { feeBandLabel, INSTITUTION_TYPE_LABEL, MIN_RESPONSES_TO_SHOW, type InstitutionType } from "@/lib/constants";
+import { feeBandLabel, INSTITUTION_TYPE_LABEL, MIN_RESPONSES_TO_SHOW, parameter, SCORE_LEGEND, type InstitutionType } from "@/lib/constants";
 import type { ParamAgg } from "@/lib/scoring";
 
 export function Stars({ value, size = "sm" }: { value: number; size?: "sm" | "md" | "lg" }) {
@@ -39,11 +39,36 @@ export function ScorePill({ score, label }: { score: number | null; label?: stri
   );
 }
 
-export function ParamBar({ label, agg, highlight }: { label: string; agg?: ParamAgg; highlight?: boolean }) {
+/**
+ * One parameter's aggregate. The label opens to show what 1★ and 5★ mean
+ * (FB-003) on tap, and as a tooltip on hover. `note` carries a fact shown
+ * beside the opinion, e.g. the fee band next to Fee fairness.
+ */
+export function ParamBar({
+  paramKey,
+  label,
+  agg,
+  highlight,
+  note,
+}: {
+  paramKey: string;
+  label?: string;
+  agg?: ParamAgg;
+  highlight?: boolean;
+  note?: string | null;
+}) {
+  const p = parameter(paramKey);
   const enough = !!agg && agg.count >= MIN_RESPONSES_TO_SHOW;
   return (
-    <div className={`grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 ${highlight ? "font-semibold" : ""}`}>
-      <span className="truncate text-sm">{label}</span>
+    <div className={`grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 gap-y-1 ${highlight ? "font-semibold" : ""}`}>
+      <details className="group min-w-0 text-sm">
+        <summary className="cursor-pointer list-none" title={p ? `1★ ${p.low} · 5★ ${p.high}` : undefined}>
+          <span>{label ?? p?.short ?? paramKey}</span>
+          {note && <span className="ml-1.5 text-xs font-normal text-muted">{note}</span>}
+          <span aria-hidden className="ml-1 text-xs font-normal text-muted group-open:text-brand-700">ⓘ</span>
+        </summary>
+        {p && <ScaleAnchors paramKey={paramKey} className="mt-1" />}
+      </details>
       <span className="text-sm tabular-nums">
         {enough ? agg!.avg.toFixed(1) : <span className="text-xs font-normal text-muted">{agg?.count ?? 0}/{MIN_RESPONSES_TO_SHOW} ratings</span>}
       </span>
@@ -57,6 +82,33 @@ export function ParamBar({ label, agg, highlight }: { label: string; agg?: Param
       </div>
     </div>
   );
+}
+
+/** "1★ Frequent hikes, hidden charges · 5★ Predictable, itemised, good value" */
+export function ScaleAnchors({ paramKey, className = "" }: { paramKey: string; className?: string }) {
+  const p = parameter(paramKey);
+  if (!p) return null;
+  return (
+    <p className={`text-xs font-normal text-muted ${className}`}>
+      <span>1★ {p.low}</span>
+      <span aria-hidden> · </span>
+      <span>5★ {p.high}</span>
+    </p>
+  );
+}
+
+export function ScoreLegend({ className = "" }: { className?: string }) {
+  return (
+    <p className={`flex items-center gap-1.5 text-xs text-muted ${className}`}>
+      <span aria-hidden className="grid size-4 shrink-0 place-items-center rounded-full bg-brand-100 text-[10px] font-bold text-brand-800">i</span>
+      {SCORE_LEGEND}
+    </p>
+  );
+}
+
+/** Fee band shown beside Fee fairness, so the opinion sits next to the fact. */
+export function feeNote(paramKey: string, feeBand: string) {
+  return paramKey === "fees" ? `(fee ${feeBandLabel(feeBand).replace(" / yr", "/yr")})` : null;
 }
 
 export function VerificationBadge({ status }: { status: string }) {

@@ -1,9 +1,9 @@
 import Link from "next/link";
-import { ageRangeLabel, cityName, parameter } from "@/lib/constants";
+import { ageRangeLabel, cityName } from "@/lib/constants";
 import type { ListedInstitution } from "@/lib/queries";
 import { CompareToggle } from "./CompareToggle";
 import { SaveButton } from "./SaveButton";
-import { MetaLine, ParamBar, ScorePill, Stars, TypeBadge, VerificationBadge, fee } from "./ui";
+import { MetaLine, ParamBar, ScorePill, Stars, TypeBadge, VerificationBadge, fee, feeNote } from "./ui";
 
 export function InstitutionCard({
   inst,
@@ -58,7 +58,7 @@ export function InstitutionCard({
       {showParams.length > 0 && (
         <div className="grid gap-2 sm:grid-cols-2">
           {showParams.map((k) => (
-            <ParamBar key={k} label={parameter(k)?.short ?? k} agg={inst.agg.params[k]} highlight />
+            <ParamBar key={k} paramKey={k} agg={inst.agg.params[k]} note={feeNote(k, inst.feeBand)} highlight />
           ))}
         </div>
       )}

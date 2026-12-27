@@ -4,7 +4,7 @@ import { Suspense } from "react";
 import { CompareFromTray } from "@/components/CompareFromTray";
 import { ComparePicker } from "@/components/ComparePicker";
 import { ParamChipBar } from "@/components/ParamChipBar";
-import { EmptyState, Stars, fee } from "@/components/ui";
+import { EmptyState, ScaleAnchors, ScoreLegend, Stars, fee } from "@/components/ui";
 import { DETAIL_PARAMETERS, INSTITUTION_TYPE_LABEL, MAX_COMPARE, MIN_RESPONSES_TO_SHOW, cityName, type InstitutionType } from "@/lib/constants";
 import { getInstitutionsBySlugs, institutionOptions } from "@/lib/queries";
 import { weightedScore } from "@/lib/scoring";
@@ -35,6 +35,7 @@ export default async function ComparePage({ searchParams }: PageProps<"/compare"
       {slugs.length === 0 && <CompareFromTray />}
       <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Compare side by side</h1>
       <p className="mt-1 text-sm text-muted">Up to {MAX_COMPARE} institutions. Parameter scores appear once {MIN_RESPONSES_TO_SHOW}+ parents have rated them.</p>
+      <ScoreLegend className="mt-1" />
 
       <div className="mt-4 space-y-4">
         <ComparePicker
@@ -97,10 +98,11 @@ export default async function ComparePage({ searchParams }: PageProps<"/compare"
                 const vals = items.map((i) => paramVal(i, p.key));
                 const b = best(vals);
                 return (
-                  <Row key={p.key} label={p.label} highlight={selected.includes(p.key)}>
+                  <Row key={p.key} label={p.short} sub={<ScaleAnchors paramKey={p.key} className="mt-0.5" />} highlight={selected.includes(p.key)}>
                     {items.map((i, idx) => (
                       <Cell key={i.id} best={b !== null && vals[idx] === b}>
                         {vals[idx] !== null ? vals[idx]!.toFixed(1) : <span className="text-xs text-muted">{i.agg.params[p.key]?.count ?? 0}/{MIN_RESPONSES_TO_SHOW} ratings</span>}
+                        {p.key === "fees" && <span className="block text-xs font-normal text-muted">fee {fee(i.feeBand)}</span>}
                       </Cell>
                     ))}
                   </Row>
@@ -114,12 +116,13 @@ export default async function ComparePage({ searchParams }: PageProps<"/compare"
   );
 }
 
-function Row({ label, children, highlight, strong }: { label: string; children: React.ReactNode; highlight?: boolean; strong?: boolean }) {
+function Row({ label, sub, children, highlight, strong }: { label: string; sub?: React.ReactNode; children: React.ReactNode; highlight?: boolean; strong?: boolean }) {
   return (
     <tr className={`border-b border-line last:border-0 ${highlight ? "bg-brand-50/60" : ""}`}>
       <th scope="row" className={`sticky left-0 z-10 p-3 text-left align-top ${highlight ? "bg-brand-50" : "bg-white"} ${strong || highlight ? "font-semibold" : "font-medium text-muted"}`}>
         {highlight && <span aria-hidden>★ </span>}
         {label}
+        {sub}
       </th>
       {children}
     </tr>

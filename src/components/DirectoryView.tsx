@@ -8,7 +8,7 @@ import { AutoSubmitSelect } from "./AutoSubmitSelect";
 import { CompareTray } from "./CompareTray";
 import { InstitutionCard } from "./InstitutionCard";
 import { ParamChipBar } from "./ParamChipBar";
-import { EmptyState } from "./ui";
+import { EmptyState, ScoreLegend } from "./ui";
 
 function qs(q: DirectoryQuery, patch: Record<string, string | undefined>) {
   const base: Record<string, string | undefined> = {
@@ -97,6 +97,7 @@ export async function DirectoryView({ q, basePath = "/schools", heading }: { q: 
             Ranked by a sample-size-adjusted average of {q.params.map((p) => parameter(p)?.short).join(", ")}. Institutions with few ratings are pulled towards the platform average, so a single review cannot top the list.
           </p>
         )}
+        <ScoreLegend className="mt-2" />
       </div>
 
       <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
