@@ -5,6 +5,15 @@ import { GuildPageHeader } from "@/components/guild/PostList";
 import { GUILD_PATH, labelOf, GUILD_CLUB_CATEGORIES } from "@/lib/guild/constants";
 import { getGuildViewer } from "@/lib/guild/identity";
 import { getClubs } from "@/lib/guild/queries";
+import { StatusBadge } from "@/components/ui";
+
+/** One band per club category, so the four kinds of club are told apart at a glance. */
+const CLUB_BAND: Record<string, string> = {
+  hobby: "from-amber-200 to-rose-200",
+  gaming: "from-violet-300 to-indigo-200",
+  book: "from-sky-200 to-teal-100",
+  networking: "from-brand-200 to-emerald-100",
+};
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Clubs & networking", alternates: { canonical: `${GUILD_PATH}/clubs` } };
@@ -21,33 +30,48 @@ export default async function ClubsPage() {
       />
       <ul className="grid gap-3 @lg:grid-cols-2">
         {clubs.map((c) => (
-          <li key={c.slug} className="card flex flex-col p-4">
-            <div className="flex items-start gap-3">
-              <span aria-hidden className="bg-brand-50 grid size-12 shrink-0 place-items-center rounded-xl text-2xl">
+          <li key={c.slug} className="card card-hover flex flex-col overflow-hidden">
+            {/* Club card (Duolingo): a colour band per category, a big badge, the numbers that show it's alive. */}
+            <div className={`relative h-16 bg-gradient-to-r ${CLUB_BAND[c.category] ?? CLUB_BAND.hobby}`}>
+              <span className="absolute top-2.5 right-3">
+                <StatusBadge tone="neutral" dot={false}>{labelOf(GUILD_CLUB_CATEGORIES, c.category)}</StatusBadge>
+              </span>
+            </div>
+            <div className="-mt-8 flex flex-1 flex-col px-4 pb-4">
+              <span
+                aria-hidden
+                className="relative grid size-16 place-items-center rounded-2xl border-4 border-white bg-white text-3xl shadow-[var(--shadow-float)]"
+              >
                 {c.icon}
               </span>
-              <div className="min-w-0 flex-1">
-                <h2 className="font-semibold">
-                  <Link href={`${GUILD_PATH}/clubs/${c.slug}`} className="hover:text-brand-700 hover:underline">
-                    {c.name}
-                  </Link>
-                </h2>
-                <p className="text-muted text-xs">
-                  {labelOf(GUILD_CLUB_CATEGORIES, c.category)} · {c.memberCount} member{c.memberCount === 1 ? "" : "s"}{" "}
-                  · {c.postCount} post
-                  {c.postCount === 1 ? "" : "s"}
-                </p>
+              <h2 className="mt-2 text-lg font-semibold">
+                <Link href={`${GUILD_PATH}/clubs/${c.slug}`} className="hover:text-brand-700 hover:underline">
+                  {c.name}
+                </Link>
+              </h2>
+              <dl className="mt-2 flex gap-2 text-xs">
+                <div className="rounded-lg bg-canvas px-2.5 py-1.5">
+                  <dt className="sr-only">Members</dt>
+                  <dd>
+                    <strong className="text-sm tabular-nums">{c.memberCount}</strong>{" "}
+                    <span className="text-muted">member{c.memberCount === 1 ? "" : "s"}</span>
+                  </dd>
+                </div>
+                <div className="rounded-lg bg-canvas px-2.5 py-1.5">
+                  <dt className="sr-only">Posts</dt>
+                  <dd>
+                    <strong className="text-sm tabular-nums">{c.postCount}</strong>{" "}
+                    <span className="text-muted">post{c.postCount === 1 ? "" : "s"}</span>
+                  </dd>
+                </div>
+              </dl>
+              <p className="mt-3 flex-1 text-sm text-ink/85">{c.description}</p>
+              <div className="mt-4 flex items-center justify-between border-t border-line pt-3">
+                <Link href={`${GUILD_PATH}/clubs/${c.slug}`} className="text-sm font-semibold text-brand-700 hover:underline">
+                  Open club →
+                </Link>
+                <JoinClubButton slug={c.slug} joined={c.joined} name={c.name} />
               </div>
-            </div>
-            <p className="text-ink/85 mt-3 flex-1 text-sm">{c.description}</p>
-            <div className="mt-4 flex items-center justify-between">
-              <Link
-                href={`${GUILD_PATH}/clubs/${c.slug}`}
-                className="text-brand-700 text-sm font-semibold hover:underline"
-              >
-                Open club →
-              </Link>
-              <JoinClubButton slug={c.slug} joined={c.joined} name={c.name} />
             </div>
           </li>
         ))}

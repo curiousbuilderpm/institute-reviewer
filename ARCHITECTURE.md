@@ -290,6 +290,8 @@ Demo logins (the OTP appears on screen while `OTP_PROVIDER=console`): **Admin** 
 | 2026-12-27 | v1.2.0: Guild identity is a separate `guild_profiles` table, guest profiles keyed by an httpOnly cookie hash | Reuses `users` for signed-in members without forcing sign-up; reviews stay anonymous and unlinked to Guild posts | Eng | Guest → account merge becomes a top request |
 | 2026-12-27 | v1.2.0: institute ads must link an institution and are always labelled "Promoted · Institute Ad" | Parents see the independent ratings next to any ad; no undisclosed promotion | Product | Never weaken; paid placement would need its own labelling review |
 | 2026-12-27 | v1.2.1: hosted beta runs on on-screen codes, but staff accounts never sign in that way on a live site (SEC-001, #7) | Lets testers in without an SMS provider while keeping the moderation console closed; seeded staff numbers are public in the README | Product + Eng | A real SMS/WhatsApp provider is configured (rule switches off by itself) |
+| 2026-12-29 | Redesign: one reference pattern per job (Airbnb discovery, Linear status/tables, Notion toggles, LinkedIn Guild layout, Duolingo progress); semantic colour tokens in `globals.css`, shared parts in `src/components/ui.tsx` (§16) | Consistent meaning of colour across pages; no new data or API | Product + Design | Round-2 testers misread a score colour or miss the Map view |
+| 2026-12-29 | Map view uses OpenStreetMap tiles via Leaflet, loaded only in Map view; no API key | Free, no account, disclosed in the privacy notice | Eng | OSM tile usage policy limits at real traffic. Then: a keyed provider (MapTiler/Stadia) or self-hosted tiles |
 
 
 ---
@@ -377,3 +379,22 @@ Open access is a requirement, so safety comes from what content can contain and 
 - Verified institute badges on Guild profiles (reuse `verification_status` claim flow).
 - Real LinkedIn export / OAuth for the Future LinkedIn Bridge.
 - Feed scale path: materialised post stats and keyset pagination (the feed currently ranks the newest 400 candidates in memory).
+
+---
+
+## 16. Design system (redesign, 2026-12-29)
+
+One pattern per job, taken from a product that does that job well:
+
+| Job | Reference | Where |
+|---|---|---|
+| Find and shortlist | Airbnb: search bar, filter pills, category rail, cards with a cover and heart, list/map switch | `src/app/page.tsx`, `DirectoryView.tsx`, `InstitutionCard.tsx`, `DirectoryMap.tsx` |
+| Read scores and status | Linear: one colour per meaning, status badges, dense grouped tables | `ui.tsx` (`Tone`, `scoreTone`, `StatusBadge`, `ScorePill`, `ToneLegend`), `compare/page.tsx` |
+| Keep pages short | Notion: toggles for explanations and low-sample data | `ui.tsx` `Toggle`; school page, directory, compare |
+| Community | LinkedIn: 3-column Guild, sub-views, links back to institution ratings | unchanged from v1.2.0 (§15) |
+| Encourage contribution | Duolingo: progress bars and rings, club cards, illustrated empty states | `ProgressBar`, `ProgressRing`, `EmptyState` + `illustrations.tsx`, `ReviewWizard.tsx`, Guild `Sidebars.tsx` |
+
+**Rules.** Colour carries meaning, never decoration: `positive` (4.0+, published, claimed), `info` (checked facts), `caution` (below 3.3, pending), `critical` (rejected), `neutral` (plain categories), `brand` (Shala's own controls). Tokens live in `src/app/globals.css` (`@theme`). Covers are generated from the slug (`InstitutionCover`); there are no stock or fake photos of real places. Map tiles load only after the user opens Map view.
+
+**Measurement.** Success = more directory visits that reach an institution page or Compare, and more started reviews that reach submit. **Not instrumented yet:** these need the opt-in analytics events; until then, compare round-2 tester feedback with round 1.
+

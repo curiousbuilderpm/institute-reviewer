@@ -233,4 +233,4 @@ export const SITE = {
 };
 
 /** Bump when the privacy notice changes; stored with every consent record. */
-export const POLICY_VERSION = "2026-12-v1";
+export const POLICY_VERSION = "2026-12-v2";

@@ -141,13 +141,31 @@ function Wizard({ options, presetSlug, signedIn, userCity }: { options: Opt[]; p
 
   return (
     <div className="card overflow-hidden">
-      <ol className="flex border-b border-line text-xs font-medium" aria-label="Progress">
-        {STEPS.map((s, i) => (
-          <li key={s} className={`flex-1 px-1 py-3 text-center ${i === step ? "border-b-2 border-brand-700 text-brand-800" : i < step ? "text-brand-700" : "text-muted"}`} aria-current={i === step ? "step" : undefined}>
-            <span className="hidden sm:inline">{i + 1}. </span>{s}
-          </li>
-        ))}
-      </ol>
+      {/* Segmented progress (Duolingo): one bar per step, filled up to where you are. */}
+      <div className="border-b border-line px-5 pt-4 pb-3 sm:px-6">
+        <p className="flex items-baseline justify-between gap-2 text-xs">
+          <span className="font-semibold text-brand-800">
+            Step {step + 1} of {STEPS.length} · {STEPS[step]}
+          </span>
+          <span className="text-muted">{step === STEPS.length - 1 ? "Last step" : `${STEPS.length - step - 1} to go`}</span>
+        </p>
+        <ol className="mt-2 grid gap-1.5" style={{ gridTemplateColumns: `repeat(${STEPS.length}, minmax(0, 1fr))` }} aria-label="Progress">
+          {STEPS.map((s, i) => (
+            <li key={s} className="min-w-0" aria-current={i === step ? "step" : undefined}>
+              <span
+                aria-hidden
+                className={`block h-2 rounded-full transition-colors duration-300 ${i <= step ? "bg-brand-600" : "bg-line"}`}
+              />
+              <span
+                className={`sr-only sm:not-sr-only sm:mt-1.5 sm:block sm:truncate sm:text-[11px] ${i === step ? "font-semibold text-ink" : i < step ? "text-brand-700" : "text-muted"}`}
+              >
+                {s}
+                {i < step && <span className="sr-only"> (done)</span>}
+              </span>
+            </li>
+          ))}
+        </ol>
+      </div>
 
       <div className="space-y-5 p-5 sm:p-6">
         {inst && step > 0 && (

@@ -1,7 +1,7 @@
 import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { EmptyState, Stars } from "@/components/ui";
+import { EmptyState, Stars, StatusBadge } from "@/components/ui";
 import { getDb } from "@/db/client";
 import { guildComments, guildPosts, guildReports, institutionReplies, institutions, reports, reviewRatings, reviews, users } from "@/db/schema";
 import { moderateGuildContent, moderateReply, moderateReview, resolveReport } from "@/lib/actions/admin";
@@ -95,7 +95,7 @@ async function Queue() {
     // flagged (auto-checks fired / report upheld) first, then oldest first (FIFO SLA)
     .orderBy(sql`case when ${reviews.status} = 'flagged' then 0 else 1 end`, asc(reviews.createdAt))
     .limit(30);
-  if (!rows.length) return <EmptyState title="Queue is clear 🎉">New reviews will appear here.</EmptyState>;
+  if (!rows.length) return <EmptyState art="reviews" title="Queue is clear 🎉">New reviews will appear here.</EmptyState>;
   const ratings = await db.select().from(reviewRatings).where(inArray(reviewRatings.reviewId, rows.map((x) => x.r.id)));
   const authorCounts = await db
     .select({ userId: reviews.userId, n: sql<number>`count(*)::int` })
@@ -118,7 +118,7 @@ async function Queue() {
                 </p>
                 <h3 className="mt-1 flex items-center gap-2 font-semibold"><Stars value={r.overallRating} /> {r.title}</h3>
               </div>
-              <span className={`badge ${r.status === "flagged" ? "bg-orange-100 text-orange-900" : "bg-amber-100 text-amber-900"}`}>{r.status}</span>
+              <StatusBadge tone={r.status === "flagged" ? "critical" : "caution"}>{r.status}</StatusBadge>
             </div>
             {allFlags.length > 0 && (
               <ul className="mt-2 flex flex-wrap gap-1.5">{allFlags.map((f) => <li key={f} className="badge bg-orange-50 text-orange-900">⚠ {f}</li>)}</ul>
@@ -245,7 +245,7 @@ async function Recent() {
       {rows.map(({ r, name }) => (
         <div key={r.id} className="flex items-center justify-between gap-2 p-3 text-sm">
           <span className="min-w-0 truncate"><strong>{name}</strong> — {r.title}</span>
-          <span className={`badge ${r.status === "approved" ? "bg-brand-100 text-brand-800" : "bg-red-100 text-red-800"}`}>{r.status}</span>
+          <StatusBadge tone={r.status === "approved" ? "positive" : "critical"}>{r.status}</StatusBadge>
         </div>
       ))}
     </div>
@@ -262,7 +262,7 @@ async function GuildQueue() {
     db.select().from(guildComments).where(needs(guildComments)).orderBy(desc(guildComments.reportCount), asc(guildComments.createdAt)).limit(30),
     db.select().from(guildReports).where(eq(guildReports.status, "open")).orderBy(asc(guildReports.createdAt)).limit(300),
   ]);
-  if (!posts.length && !comments.length) return <EmptyState title="Nothing to check on Shiksha Guild">Held posts and reported content appear here.</EmptyState>;
+  if (!posts.length && !comments.length) return <EmptyState art="posts" title="Nothing to check on Shiksha Guild">Held posts and reported content appear here.</EmptyState>;
   const reasonsFor = (key: "postId" | "commentId", id: string) =>
     openReports.filter((r) => r[key] === id).map((r) => ({ label: REPORT_REASONS.find((x) => x.key === r.reason)?.label ?? r.reason, details: r.details }));
   const Item = ({ kind, id, status, reportCount, flags, title, body, author, href }: {

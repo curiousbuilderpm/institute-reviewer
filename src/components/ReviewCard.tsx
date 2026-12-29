@@ -3,7 +3,7 @@ import type { PublicReview } from "@/lib/queries";
 import { topicView } from "@/lib/snippets";
 import { ReportDialog } from "./ReportDialog";
 import { SnippetLine } from "./TopicSnippets";
-import { MetaLine, Stars } from "./ui";
+import { MetaLine, Stars, StatusBadge } from "./ui";
 
 const fmt = new Intl.DateTimeFormat("en-IN", { month: "short", year: "numeric" });
 
@@ -24,7 +24,7 @@ export function ReviewCard({ r, topic }: { r: PublicReview; topic?: string }) {
           </div>
           <MetaLine
             items={[
-              "✓ Verified Parent",
+              <StatusBadge key="v" tone="positive">Verified Parent</StatusBadge>,
               stageLabel(r.stage),
               r.reviewerCity && cityName(r.reviewerCity),
               r.cohortYear && `${r.cohortYear} cohort`,

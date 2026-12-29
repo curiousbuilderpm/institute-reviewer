@@ -3,7 +3,19 @@ import type { GuildProfile } from "@/db/schema";
 import { cityName } from "@/lib/constants";
 import { GUILD_PATH, personaLabel } from "@/lib/guild/constants";
 import type { ClubView, getSpotlight } from "@/lib/guild/queries";
+import { ProgressRing } from "@/components/ui";
 import { Avatar } from "./Avatar";
+
+/** Profile-strength steps, in the order we nudge people through them. */
+function profileSteps(v: GuildProfile) {
+  return [
+    { done: !!v.personaTag, next: "Pick your role" },
+    { done: !!v.headline?.trim(), next: "Add a headline" },
+    { done: !!v.city, next: "Add your city" },
+    { done: !!v.institutionId, next: "Link your school" },
+    { done: !!v.bridgeNotes?.trim(), next: "Fill in your Bridge section" },
+  ];
+}
 
 /** Left rail: who you are on the Guild (or an invitation to start). */
 export function ViewerCard({ viewer, signedIn }: { viewer: GuildProfile | null; signedIn: boolean }) {
@@ -44,6 +56,7 @@ export function ViewerCard({ viewer, signedIn }: { viewer: GuildProfile | null; 
             ([persona, viewer.city ? cityName(viewer.city) : null].filter(Boolean).join(" · ") ||
               "Shiksha Guild member")}
         </p>
+        <ProfileStrength viewer={viewer} />
         <div className="mt-3 flex gap-2 text-sm">
           <Link href={`${GUILD_PATH}/profile`} className="btn-secondary flex-1 px-3 py-1.5 text-xs">
             Edit profile
@@ -60,6 +73,28 @@ export function ViewerCard({ viewer, signedIn }: { viewer: GuildProfile | null; 
             </Link>{" "}
             to use the Guild on other devices.
           </p>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/** Profile strength (Duolingo progress): how complete the profile is, and the one next step. */
+function ProfileStrength({ viewer }: { viewer: GuildProfile }) {
+  const steps = profileSteps(viewer);
+  const done = steps.filter((s) => s.done).length;
+  const next = steps.find((s) => !s.done);
+  return (
+    <div className="mt-3 flex items-center gap-3 rounded-xl bg-canvas p-2.5">
+      <ProgressRing value={done} max={steps.length} label={`Profile ${done} of ${steps.length} complete`} />
+      <div className="min-w-0 text-xs">
+        <p className="font-semibold">{next ? "Profile strength" : "Profile complete"}</p>
+        {next ? (
+          <Link href={`${GUILD_PATH}/profile`} className="text-brand-700 hover:underline">
+            Next: {next.next}
+          </Link>
+        ) : (
+          <p className="text-muted">People can find and trust you.</p>
         )}
       </div>
     </div>

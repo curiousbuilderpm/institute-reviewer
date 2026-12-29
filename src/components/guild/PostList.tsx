@@ -6,7 +6,7 @@ import { PostCard } from "./PostCard";
 export function PostList({ posts, empty, emptyAction }: { posts: PostView[]; empty: string; emptyAction?: ReactNode }) {
   if (!posts.length)
     return (
-      <EmptyState title={empty} action={emptyAction}>
+      <EmptyState art="posts" title={empty} action={emptyAction}>
         Try clearing a filter, or be the first to post.
       </EmptyState>
     );

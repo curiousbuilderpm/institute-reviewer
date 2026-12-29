@@ -141,6 +141,8 @@ export const directoryQuerySchema = z.object({
     .catch([]),
   sort: z.enum(["match", "rating", "reviews", "name"]).optional().catch(undefined),
   page: z.coerce.number().int().min(1).max(50).optional().catch(undefined),
+  /** Map / list discovery. Map is opt-in because its tiles come from a third party. */
+  view: z.enum(["list", "map"]).optional().catch(undefined),
 });
 export type DirectoryQuery = z.infer<typeof directoryQuerySchema>;
 

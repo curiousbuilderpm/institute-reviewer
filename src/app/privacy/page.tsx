@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { StorageSettings } from "@/components/StorageSettings";
+import { POLICY_VERSION } from "@/lib/constants";
 
 export const metadata: Metadata = { title: "Privacy policy" };
 
@@ -12,7 +13,7 @@ export default function PrivacyPage() {
         public launch.
       </div>
       <h1 className="text-3xl font-bold">Privacy notice</h1>
-      <p className="text-muted">Version 2026-12-v1</p>
+      <p className="text-muted">Version {POLICY_VERSION}</p>
 
       <h2>What we collect and why (purpose limitation)</h2>
       <ul>
@@ -43,6 +44,9 @@ export default function PrivacyPage() {
         <li><strong>Contact details</strong> — phone numbers and emails typed into posts, comments or profiles are removed automatically. Job and tuition listings have a separate contact field that is shown as written.</li>
         <li><strong>Signed-in members</strong> — your Guild profile is linked to your account, included in your data download, and deleted with your account.</li>
       </ul>
+
+      <h2 id="maps">Maps</h2>
+      <p>The directory&apos;s <strong>Map view</strong> loads map images from OpenStreetMap&apos;s tile servers. This happens only when you open Map view. Their servers receive your browser&apos;s standard request: your IP address, browser type, the map area shown and our site&apos;s address (not the page you were on). We send them nothing else about you. See the <a className="text-brand-700 underline" href="https://osmfoundation.org/wiki/Privacy_Policy" target="_blank" rel="noopener noreferrer">OpenStreetMap Foundation privacy policy</a>. List view makes no such request.</p>
 
       <h2>Children&apos;s data</h2>
       <p>Reviews are written by parents and guardians aged 18+ and must not name or identify a child; our checks remove such details. Shiksha Guild is open to students too: students should share achievements, not personal details, and should not post photos of other children without consent. Posts that expose a child are removed when reported.</p>

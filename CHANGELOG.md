@@ -5,6 +5,15 @@ Format: `vMAJOR.MINOR.PATCH`. MINOR goes up once per feedback iteration; PATCH i
 
 ## [Unreleased]
 
+UI redesign, borrowing one proven pattern per job from five reference products. No data model or API changes.
+
+- **Discovery (Airbnb):** home search bar with Where / Child's age / School segments, a category rail (Nurseries, boards, Under ₹50k, Verified only, Map view), filter pills in the directory, cards with a generated cover, shortlist heart and match score.
+- **Map view (Airbnb):** List / Map switch in the directory (`?view=map`). Score pins on an OpenStreetMap map beside the result list; the map loads only when Map view is opened. Privacy notice updated (policy version 2026-12-v2).
+- **Scores and status (Linear):** one colour per meaning everywhere: green 4.0+, neutral 3.3–3.9, amber below 3.3; status badges for Claimed, Verified listing, review status and moderation queues. Compare is a dense table grouped into Summary, Facts and Parent ratings, with score chips and a "Best" marker.
+- **Progressive disclosure (Notion):** "How scores work", topics that still need ratings and each topic's 1★ / 5★ meaning sit behind toggles, so pages stay short.
+- **Progress and warmth (Duolingo):** the review form shows "Step X of 5" with a segmented progress bar; school pages show how many topics have enough ratings; Guild profiles show profile strength and the next step; club cards have a colour band per category; empty states have illustrations.
+- Wrapped "a · b · c" lines no longer start with a dot.
+
 ## [v1.2.2] — 2026-12-27
 
 Hosted beta stability fix.

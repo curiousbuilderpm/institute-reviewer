@@ -2,7 +2,8 @@ import { desc, eq } from "drizzle-orm";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { DeleteAccountForm, DeleteReviewButton, ProfileForm } from "@/components/AccountForms";
-import { EmptyState, Stars } from "@/components/ui";
+import { SpotArt } from "@/components/illustrations";
+import { EmptyState, InstitutionCover, Stars, StatusBadge, type Tone } from "@/components/ui";
 import { getDb } from "@/db/client";
 import { consents, institutions, reviews, savedInstitutions } from "@/db/schema";
 import { logout } from "@/lib/actions/auth";
@@ -13,11 +14,11 @@ import { maskPhone } from "@/lib/validation";
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "My account", robots: { index: false } };
 
-const STATUS: Record<string, { label: string; cls: string; help: string }> = {
-  pending: { label: "In moderation", cls: "bg-amber-100 text-amber-900", help: "Usually reviewed within 48 hours." },
-  flagged: { label: "Under closer review", cls: "bg-orange-100 text-orange-900", help: "A moderator is checking details (e.g. personal info or allegations)." },
-  approved: { label: "Published", cls: "bg-brand-100 text-brand-800", help: "Live on the institution page." },
-  rejected: { label: "Not published", cls: "bg-red-100 text-red-800", help: "Didn't meet our guidelines." },
+const STATUS: Record<string, { label: string; tone: Tone; help: string }> = {
+  pending: { label: "In moderation", tone: "caution", help: "Usually reviewed within 48 hours." },
+  flagged: { label: "Under closer review", tone: "caution", help: "A moderator is checking details (e.g. personal info or allegations)." },
+  approved: { label: "Published", tone: "positive", help: "Live on the institution page." },
+  rejected: { label: "Not published", tone: "critical", help: "Didn't meet our guidelines." },
 };
 
 export default async function MePage({ searchParams }: PageProps<"/me">) {
@@ -63,7 +64,7 @@ export default async function MePage({ searchParams }: PageProps<"/me">) {
         <h2 className="text-lg font-semibold">My reviews</h2>
         <div className="mt-3 space-y-3">
           {mine.length === 0 ? (
-            <EmptyState title="You haven't written a review yet" action={<Link href="/reviews/new" className="btn-primary">Write your first review</Link>} />
+            <EmptyState bare art="reviews" title="You haven't written a review yet" action={<Link href="/reviews/new" className="btn-primary">Write your first review</Link>} />
           ) : (
             mine.map(({ r, name, slug }) => (
               <div key={r.id} className="flex flex-col gap-2 rounded-xl border border-line p-3 sm:flex-row sm:items-center sm:justify-between">
@@ -73,7 +74,7 @@ export default async function MePage({ searchParams }: PageProps<"/me">) {
                   <p className="text-xs text-muted">{STATUS[r.status].help}{r.status === "rejected" && r.moderationNote ? ` Reason: ${r.moderationNote}` : ""}</p>
                 </div>
                 <div className="flex items-center gap-3">
-                  <span className={`badge ${STATUS[r.status].cls}`}>{STATUS[r.status].label}</span>
+                  <StatusBadge tone={STATUS[r.status].tone}>{STATUS[r.status].label}</StatusBadge>
                   <Link href={`/reviews/new?institution=${slug}`} className="text-xs font-medium text-brand-700 hover:underline">Edit</Link>
                   <DeleteReviewButton id={r.id} />
                 </div>
@@ -86,13 +87,23 @@ export default async function MePage({ searchParams }: PageProps<"/me">) {
       <section className="card p-5">
         <h2 className="text-lg font-semibold">Saved shortlist</h2>
         {saved.length === 0 ? (
-          <p className="mt-2 text-sm text-muted">Tap ♡ on any nursery or school to shortlist it.</p>
+          <div className="mt-3 flex items-center gap-4 rounded-xl bg-canvas p-3">
+            <SpotArt kind="saved" className="size-16 shrink-0" />
+            <div className="text-sm">
+              <p className="font-medium">Your shortlist is empty</p>
+              <p className="text-muted">Tap ♡ on any nursery or school to keep it here, then compare them side by side.</p>
+              <Link href="/schools" className="mt-1 inline-block font-semibold text-brand-700 hover:underline">Browse nurseries & schools →</Link>
+            </div>
+          </div>
         ) : (
           <ul className="mt-3 grid gap-2 sm:grid-cols-2">
             {saved.map(({ i }) => (
-              <li key={i.id} className="rounded-xl border border-line p-3 text-sm">
-                <Link href={`/schools/${i.slug}`} className="font-medium hover:text-brand-700">{i.name}</Link>
-                <p className="text-muted">{i.locality}, {cityName(i.city)}</p>
+              <li key={i.id} className="flex items-center gap-3 rounded-xl border border-line p-3 text-sm">
+                <InstitutionCover slug={i.slug} name={i.name} type={i.type} className="size-10 shrink-0 rounded-lg" initials={false} />
+                <div className="min-w-0">
+                  <Link href={`/schools/${i.slug}`} className="font-medium hover:text-brand-700">{i.name}</Link>
+                  <p className="text-muted">{i.locality}, {cityName(i.city)}</p>
+                </div>
               </li>
             ))}
           </ul>

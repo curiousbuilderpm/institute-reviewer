@@ -1,10 +1,11 @@
 import type { Institution } from "@/db/schema";
 import { ageRangeLabel, cityName, feeBandLabel } from "@/lib/constants";
+import { StatusBadge, type Tone } from "./ui";
 
-const LISTING: Record<string, { label: string; meaning: string }> = {
-  claimed: { label: "✓ Claimed", meaning: "The institution verified ownership and keeps these details up to date." },
-  verified: { label: "✓ Verified listing", meaning: "Shala checked these details against public records." },
-  unverified: { label: "Unverified", meaning: "Added from parent submissions; details not yet checked." },
+const LISTING: Record<string, { label: string; tone: Tone; meaning: string }> = {
+  claimed: { label: "Claimed", tone: "positive", meaning: "The institution verified ownership and keeps these details up to date." },
+  verified: { label: "Verified listing", tone: "info", meaning: "Shala checked these details against public records." },
+  unverified: { label: "Unverified", tone: "neutral", meaning: "Added from parent submissions; details not yet checked." },
 };
 
 /**
@@ -24,8 +25,8 @@ export function AtAGlance({ inst }: { inst: Institution }) {
     [
       "Listing",
       <span key="l" title={listing.meaning}>
-        {listing.label}
-        <span className="block text-xs font-normal text-muted">{listing.meaning}</span>
+        <StatusBadge tone={listing.tone}>{listing.label}</StatusBadge>
+        <span className="mt-1 block text-xs font-normal text-muted">{listing.meaning}</span>
       </span>,
     ],
   ];
