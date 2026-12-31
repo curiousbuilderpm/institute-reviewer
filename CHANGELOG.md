@@ -5,6 +5,8 @@ Format: `vMAJOR.MINOR.PATCH`. MINOR goes up once per feedback iteration; PATCH i
 
 ## [Unreleased]
 
+## [v1.3.0] — 2026-12-31
+
 UI redesign, borrowing one proven pattern per job from five reference products. No data model or API changes.
 
 - **Discovery (Airbnb):** home search bar with Where / Child's age / School segments, a category rail (Nurseries, boards, Under ₹50k, Verified only, Map view), filter pills in the directory, cards with a generated cover, shortlist heart and match score.
